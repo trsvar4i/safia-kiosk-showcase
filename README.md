@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Safia Cafe & Bakery — интерактивная презентация кассы самообслуживания
 
-## Getting Started
+Next.js 15 · TypeScript · Tailwind CSS 4 · Zustand · React Three Fiber · GSAP ScrollTrigger · Lenis
 
-First, run the development server:
+Мастер-план: [docs/PLAN.md](docs/PLAN.md)
+
+## Запуск
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000
+npm run build        # production-сборка
+npm run sync:catalog # обновить каталог и цены с safiabakery.uz
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Что внутри
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Scroll-jacking 3D-сцена** (`src/components/stage3d`, `src/components/showcase`): терминал собран процедурно
+  (корпус, LED-рамка, QR-сканер, NFC-терминал, принтер чеков). Скролл 0–35% — облёт выключенного терминала,
+  ~35% — включение питания, до 100% — наезд камеры на экран.
+- **Digital Twin**: интерфейс кассы — обычное React-дерево, которое каждый кадр проецируется на 3D-экран через
+  `matrix3d` (`stage3d/screenProjector.ts`). Шаги кассы управляют железом: лазер сканера на шаге лояльности/QR-оплаты,
+  телефон и банковская карта подлетают к модулям, чек выезжает из слота.
+- **Режимы «3D-стенд» ↔ «На весь экран»** без потери корзины и шага (общий стор `useKioskStore`).
+- **Касса** (`src/components/kiosk-ui`): выбор языка RU/UZ/EN и «На месте / С собой» → каталог (категории, поиск,
+  морфинг кнопки в счётчик, модификаторы для кофе, полёт в корзину) → корзина с апселлом → Safia Loyalty
+  (QR/телефон, Safia Coins, кэшбэк) → оплата (Uzcard/Humo/Visa/MC по NFC, Payme/Click/Uzum по QR) → чек →
+  автосброс. Idle-таймер сбрасывает брошенный заказ.
+- **Авто-демо** «Показать сценарий» проходит весь путь заказа анимированным курсором.
+- **2D-fallback** для мобильных/без WebGL.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Данные
 
-## Learn More
+`scripts/sync-safia-catalog.ts` разбирает RSC-payload публичных страниц `safiabakery.uz/{ru,uz,en}/catalog`
+(с пагинацией) и пишет `src/data/catalog.json`. Сайт смешивает категории Узбекистана (UZS) и Казахстана (KZT) —
+скрипт оставляет только узбекские (узбекское название на латинице).
 
-To learn more about Next.js, take a look at the following resources:
+**Ассортимент — только официальный.** Все товары, цены и фото — с safiabakery.uz (333 позиции, 24 категории).
+Напитков для Узбекистана на сайте опубликован ровно один (Латте Маккиято без лактозы); категории
+«Холодные напитки», «Сиропы», «КОФЕ ДОСТАВКА» на сайте пустые, поэтому в киоске их нет.
+Модификаторы кофе (`src/data/modifiers.json`) — демонстрационные: на сайте они не публикуются.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Логотип
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`public/brand/` — логотип Safia без фона: `safia-logo.png` (тёмная надпись), `safia-logo-light.png`
+(кремовая надпись для тёмных фонов), `safia-girl.png` (только девочка; из неё сделан `src/app/icon.png`).
+Пересобрать из исходника: `python scripts/make-logo.py <исходник.png>`.
 
-## Deploy on Vercel
+## Дизайн кассы
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Размеры под реальный киоск.** Логический экран 720×1280 = портрет 1080×1920 при 1.5x (1 px ≈ 0.5 мм на 27–32″).
+  Цели касания: 56 px (≈28 мм) минимум, 72 px — обычные действия, 88 px — главное действие экрана.
+- **Зоны досягаемости.** Верх экрана — только смотреть (бренд, заголовки), всё нажимаемое — в нижних двух третях:
+  «Назад» живёт в нижней панели рядом с главным действием, а не в углу сверху.
+- **Шрифт** — единое семейство Geologica (кириллица и узбекская латиница); заголовки — то же семейство плотнее.
+- **Смена языка** плавная: блоки с `data-i18n-fade` гаснут и проявляются, корзина, поиск и прокрутка сохраняются.
+- **Фон приветствия** — `WelcomeBackdrop`: если есть `public/media/welcome.mp4`, играет видео (без звука, по кругу);
+  иначе — генеративная WebGL-анимация «кофе со сливками».
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Компоненты
+
+Подключена библиотека [aliakseych/components](https://github.com/aliakseych/components) (copy-in, как shadcn):
+`components.json`, `src/lib/utils.ts` (`cn`), `src/components/ui/` — Button (с киоск-размерами `sm`/`md`/`lg`
+и вариантами в палитре Safia), Button Group (переключатель языка), Separator. Токены shadcn в `globals.css`
+сопоставлены с палитрой Safia, иконки — lucide-react. Новые компоненты берутся из каталога библиотеки
+(`catalog/index.json`) и копируются в `src/components/`.

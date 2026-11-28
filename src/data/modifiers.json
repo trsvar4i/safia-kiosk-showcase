@@ -1,0 +1,41 @@
+{
+  "_note": "Демонстрационные модификаторы для кофейных напитков (на сайте safiabakery.uz модификаторы не публикуются). Цены — доплата в UZS.",
+  "appliesToCategoryEn": ["Coffee", "Cold drinks", "Drinks"],
+  "size": {
+    "required": true,
+    "options": [
+      { "id": "s", "label": { "ru": "S · 250 мл", "uz": "S · 250 ml", "en": "S · 250 ml" }, "price": 0 },
+      { "id": "m", "label": { "ru": "M · 350 мл", "uz": "M · 350 ml", "en": "M · 350 ml" }, "price": 6000 },
+      { "id": "l", "label": { "ru": "L · 450 мл", "uz": "L · 450 ml", "en": "L · 450 ml" }, "price": 10000 }
+    ]
+  },
+  "milk": {
+    "required": true,
+    "options": [
+      { "id": "regular", "label": { "ru": "Коровье", "uz": "Sigir suti", "en": "Dairy" }, "price": 0 },
+      { "id": "lactose-free", "label": { "ru": "Безлактозное", "uz": "Laktozasiz", "en": "Lactose-free" }, "price": 5000 },
+      { "id": "oat", "label": { "ru": "Овсяное", "uz": "Suli suti", "en": "Oat" }, "price": 7000 },
+      { "id": "almond", "label": { "ru": "Миндальное", "uz": "Bodom suti", "en": "Almond" }, "price": 8000 },
+      { "id": "coconut", "label": { "ru": "Кокосовое", "uz": "Kokos suti", "en": "Coconut" }, "price": 8000 }
+    ]
+  },
+  "syrup": {
+    "required": false,
+    "options": [
+      { "id": "none", "label": { "ru": "Без сиропа", "uz": "Siropsiz", "en": "No syrup" }, "price": 0 },
+      { "id": "vanilla", "label": { "ru": "Ваниль", "uz": "Vanil", "en": "Vanilla" }, "price": 5000 },
+      { "id": "caramel", "label": { "ru": "Карамель", "uz": "Karamel", "en": "Caramel" }, "price": 5000 },
+      { "id": "hazelnut", "label": { "ru": "Лесной орех", "uz": "Oʻrmon yongʻogʻi", "en": "Hazelnut" }, "price": 5000 },
+      { "id": "salted-caramel", "label": { "ru": "Солёная карамель", "uz": "Shoʻr karamel", "en": "Salted caramel" }, "price": 5000 }
+    ]
+  },
+  "extras": {
+    "required": false,
+    "multi": true,
+    "options": [
+      { "id": "shot", "label": { "ru": "Доп. эспрессо", "uz": "Qoʻshimcha espresso", "en": "Extra shot" }, "price": 8000 },
+      { "id": "cinnamon", "label": { "ru": "Корица", "uz": "Dolchin", "en": "Cinnamon" }, "price": 0 },
+      { "id": "cream", "label": { "ru": "Взбитые сливки", "uz": "Koʻpirtirilgan qaymoq", "en": "Whipped cream" }, "price": 4000 }
+    ]
+  }
+}

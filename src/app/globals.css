@@ -1,26 +1,234 @@
 @import "tailwindcss";
 
+/* ───── Дизайн-токены Safia: французская пекарня × узбекский уют ───── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --cream: #f7f1e8;
+  --cream-2: #efe5d6;
+  --paper: #fffdf9;
+  --cocoa: #2b1d16;
+  --cocoa-2: #4a352a;
+  --cocoa-3: #8a7465;
+  --gold: #c19a5b;
+  --gold-2: #e0c28c;
+  --gold-deep: #9c7a40;
+  --berry: #a8323e;
+  --pista: #5f7d4e;
+  --line: rgba(43, 29, 22, 0.1);
+
+  /* Токены shadcn / aliakseych/components, сопоставленные с палитрой Safia */
+  --background: var(--cream);
+  --foreground: var(--cocoa);
+  --card: var(--paper);
+  --card-foreground: var(--cocoa);
+  --primary: var(--gold);
+  --primary-foreground: var(--cocoa);
+  --secondary: var(--cream-2);
+  --secondary-foreground: var(--cocoa-2);
+  --muted: var(--cream-2);
+  --muted-foreground: var(--cocoa-3);
+  --accent: var(--cream-2);
+  --accent-foreground: var(--cocoa);
+  --destructive: var(--berry);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--gold);
+  --radius: 1.75rem;
 }
 
 @theme inline {
+  --color-cream: var(--cream);
+  --color-cream-2: var(--cream-2);
+  --color-paper: var(--paper);
+  --color-cocoa: var(--cocoa);
+  --color-cocoa-2: var(--cocoa-2);
+  --color-cocoa-3: var(--cocoa-3);
+  --color-gold: var(--gold);
+  --color-gold-2: var(--gold-2);
+  --color-gold-deep: var(--gold-deep);
+  --color-berry: var(--berry);
+  --color-pista: var(--pista);
+  --color-line: var(--line);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geologica), system-ui, sans-serif;
+  /* «serif» — исторический класс заголовков; теперь это тот же Geologica в дисплейном начертании */
+  --font-serif: var(--font-geologica), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  background: #120c09;
+  color: var(--cocoa);
+  font-family: var(--font-geologica), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Заголовки: тот же шрифт, плотнее и чуть тяжелее — иерархия без второго семейства */
+.font-serif {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+/* Скроллбары внутри киоска */
+.kiosk-scroll {
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.kiosk-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Золотистый ripple при касании */
+.tap-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(224, 194, 140, 0.55) 0%, rgba(193, 154, 91, 0.25) 45%, transparent 70%);
+  transform: translate(-50%, -50%) scale(0);
+  animation: ripple 650ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  z-index: 9999;
+}
+@keyframes ripple {
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.press {
+  transition: transform 160ms cubic-bezier(0.3, 0.7, 0.4, 1.4), box-shadow 200ms ease;
+}
+.press:active {
+  transform: scale(0.96);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.anim-fade-up {
+  animation: fade-up 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.anim-pop {
+  animation: pop-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+.anim-slide-up {
+  animation: slide-up 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.pulse-ring {
+  animation: pulse-ring 1.6s ease-out infinite;
+}
+
+@keyframes scan-line {
+  0%,
+  100% {
+    top: 8%;
+  }
+  50% {
+    top: 88%;
+  }
+}
+.scan-line {
+  animation: scan-line 2.2s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+.shimmer {
+  background: linear-gradient(90deg, var(--cream-2) 0%, var(--paper) 50%, var(--cream-2) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes print-out {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.print-out {
+  animation: print-out 2.4s steps(24) both;
+}
+
+@keyframes bounce-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(8px);
+  }
+}
+.bounce-hint {
+  animation: bounce-hint 1.8s ease-in-out infinite;
 }
