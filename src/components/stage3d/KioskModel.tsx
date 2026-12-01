@@ -1,9 +1,8 @@
 "use client";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { RoundedBox, useTexture } from "@react-three/drei";
+import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
-import { asset } from "@/lib/utils";
 import { useKioskStore } from "@/store/useKioskStore";
 import { useSceneStore } from "@/store/useSceneStore";
 import { KIOSK_H, KIOSK_W } from "@/components/kiosk-ui/KioskApp";
@@ -22,31 +21,6 @@ export const smooth = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/**
- * Фирменные текстуры Safia: полный логотип (колонна), девочка (бок колонны)
- * и надпись «Safia café & bakery» — нижняя часть того же логотипа (шапка над экраном).
- */
-function useBrandTextures() {
-  const [logo, girl] = useTexture([asset("/brand/safia-logo.png"), asset("/brand/safia-girl.png")]);
-  const wordmark = useMemo(() => {
-    const w = logo.clone();
-    w.repeat.set(1, WORDMARK_FRAC);
-    w.offset.set(0, 0);
-    w.needsUpdate = true;
-    return w;
-  }, [logo]);
-  for (const t of [logo, girl, wordmark]) {
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-  }
-  return { logo, girl, wordmark };
-}
-const LOGO_ASPECT = 376 / 516;
-const GIRL_ASPECT = 329 / 324;
-/** Доля высоты логотипа, занятая надписью (снизу). */
-const WORDMARK_FRAC = 0.42;
-const WORDMARK_ASPECT = 376 / (516 * WORDMARK_FRAC);
-
 /** Плоская фигура «скруглённый прямоугольник» для рамки экрана и панелей. */
 function roundedRect(w: number, h: number, r: number) {
   const s = new THREE.Shape();
@@ -64,7 +38,7 @@ function roundedRect(w: number, h: number, r: number) {
   return new THREE.ShapeGeometry(s, 12);
 }
 
-/** Корпус головы: чуть выше прежнего, чтобы над экраном поместилась фирменная надпись. */
+/** Корпус головы: над экраном — чистое поле без наклеек. */
 const HEAD_H = 1.9;
 const HEAD_Y = 1.81;
 
@@ -80,7 +54,6 @@ export function KioskModel() {
   const phone = useRef<THREE.Group>(null);
   const paper = useRef<THREE.Mesh>(null);
   const printStart = useRef<number | null>(null);
-  const { logo, girl, wordmark } = useBrandTextures();
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
@@ -171,7 +144,6 @@ export function KioskModel() {
   const glass = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#050505", metalness: 0.1, roughness: 0.08, clearcoat: 1 }), []);
   const bezel = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#151515", metalness: 0.2, roughness: 0.18, clearcoat: 1 }), []);
   const bezelGeo = useMemo(() => roundedRect(SCREEN_W + 0.14, SCREEN_H + 0.14, 0.045), []);
-  const panelGeo = useMemo(() => roundedRect(0.3, 0.66, 0.05), []);
 
   return (
     <group ref={group}>
@@ -187,14 +159,6 @@ export function KioskModel() {
 
       {/* Колонна: белый глянец */}
       <RoundedBox args={[0.42, 1.0, 0.3]} radius={0.06} position={[0, 0.57, -0.04]} material={shell} castShadow />
-      {/* Песочная панель с полным логотипом */}
-      <mesh geometry={panelGeo} position={[0, 0.6, 0.1115]}>
-        <meshStandardMaterial color="#f4ecd1" roughness={0.7} />
-      </mesh>
-      <mesh position={[0, 0.6, 0.1125]}>
-        <planeGeometry args={[0.52 * LOGO_ASPECT, 0.52]} />
-        <meshStandardMaterial map={logo} transparent roughness={0.6} />
-      </mesh>
       {/* Золотые LED-полосы по краям колонны */}
       <mesh position={[-0.185, 0.6, 0.112]}>
         <planeGeometry args={[0.012, 0.8]} />
@@ -204,14 +168,6 @@ export function KioskModel() {
         <planeGeometry args={[0.012, 0.8]} />
         <LedMaterial matRef={ledMat} />
       </mesh>
-      {/* Девочка Safia на боковых гранях колонны — видна на общем плане */}
-      {[1, -1].map((side) => (
-        <mesh key={side} position={[side * 0.2105, 0.68, -0.04]} rotation={[0, (side * Math.PI) / 2, 0]}>
-          <planeGeometry args={[0.17 * GIRL_ASPECT, 0.17]} />
-          <meshStandardMaterial map={girl} transparent roughness={0.6} />
-        </mesh>
-      ))}
-
       {/* Голова: золотая «рамка-обод» сзади и белый корпус спереди — двухтоновый силуэт */}
       <RoundedBox args={[0.95, HEAD_H + 0.03, 0.09]} radius={0.04} position={[0, HEAD_Y, -0.075]} material={gold} castShadow />
       <RoundedBox args={[0.92, HEAD_H, 0.12]} radius={0.05} position={[0, HEAD_Y, -0.04]} material={shell} castShadow />
@@ -228,11 +184,6 @@ export function KioskModel() {
       </mesh>
       {/* Золотая LED-рамка */}
       <LedFrame matRef={ledMat} />
-      {/* Шапка: фирменная надпись «Safia café & bakery» */}
-      <mesh position={[0, SCREEN_Y + SCREEN_H / 2 + 0.165, 0.0215]}>
-        <planeGeometry args={[0.15 * WORDMARK_ASPECT, 0.15]} />
-        <meshStandardMaterial map={wordmark} transparent roughness={0.5} />
-      </mesh>
       {/* Полка модулей: белая с золотым кантом */}
       <RoundedBox args={[0.84, 0.05, 0.3]} radius={0.02} position={[0, 1.08, 0.12]} material={shell} castShadow />
       <mesh position={[0, 1.1, 0.2705]}>
