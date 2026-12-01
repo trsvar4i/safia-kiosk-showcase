@@ -88,23 +88,24 @@ export function LoyaltyScreen() {
         {s.loyalty === "member" && s.member ? (
           <div className="anim-fade-up">
             {/* Карта участника */}
-            <div className="relative overflow-hidden rounded-[36px] bg-gradient-to-br from-cocoa via-cocoa-2 to-cocoa p-9 text-cream shadow-[0_30px_60px_-24px_rgba(43,29,22,0.8)]">
-              <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-gold/25 blur-2xl" />
-              <div className="flex items-start justify-between">
+            <div className="relative overflow-hidden rounded-[36px] bg-gradient-to-br from-gold-2 via-gold to-[#c9a877] p-9 text-cocoa shadow-[0_30px_60px_-24px_rgba(132,96,75,0.7)]">
+              <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/45 blur-2xl" />
+              <div className="absolute -bottom-20 -left-10 h-52 w-52 rounded-full bg-rose/40 blur-2xl" />
+              <div className="relative flex items-start justify-between">
                 <div>
-                  <p className="text-[16px] text-cream/60">{tr("hello")},</p>
+                  <p className="text-[16px] text-cocoa/60">{tr("hello")},</p>
                   <p className="mt-1 font-serif text-[38px] leading-none">{s.member.name}</p>
-                  <p className="mt-2 text-[16px] tabular-nums text-cream/60">{s.member.phone}</p>
+                  <p className="mt-2 text-[16px] tabular-nums text-cocoa/60">{s.member.phone}</p>
                 </div>
-                <span className="rounded-full bg-gradient-to-r from-gold to-gold-2 px-5 py-2 text-[15px] font-extrabold uppercase tracking-widest text-cocoa">
+                <span className="rounded-full bg-cocoa px-5 py-2 text-[15px] font-extrabold uppercase tracking-widest text-gold-2">
                   {s.member.tier} · {s.member.rate}%
                 </span>
               </div>
-              <div className="mt-10 flex items-end justify-between">
+              <div className="relative mt-10 flex items-end justify-between">
                 <div>
-                  <p className="text-[14px] uppercase tracking-[0.25em] text-cream/50">{tr("balance")}</p>
+                  <p className="text-[14px] uppercase tracking-[0.25em] text-cocoa/55">{tr("balance")}</p>
                   <p className="mt-1 text-[48px] font-extrabold tabular-nums leading-none">
-                    {s.member.coins.toLocaleString("ru-RU")} <span className="text-[22px] text-gold-2">Safia Coins</span>
+                    {s.member.coins.toLocaleString("ru-RU")} <span className="text-[22px] text-cocoa/70">Safia Coins</span>
                   </p>
                 </div>
               </div>

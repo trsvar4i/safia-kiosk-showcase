@@ -40,16 +40,16 @@ function Hud() {
   const visible = screenLive || mode === "fullscreen";
   return (
     <div
-      className={`fixed bottom-6 left-1/2 z-[100] flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#1a120e]/80 p-1.5 text-[14px] text-cream shadow-2xl backdrop-blur-xl transition-all duration-500 ${
+      className={`fixed bottom-6 left-1/2 z-[100] flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-white/80 p-1.5 text-[14px] text-cocoa shadow-[0_24px_60px_-24px_rgba(132,96,75,0.45)] backdrop-blur-xl transition-all duration-500 ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"
       }`}
     >
-      <div className="flex rounded-full bg-white/5 p-1">
+      <div className="flex rounded-full bg-cream-2 p-1">
         {(["3d", "fullscreen"] as const).map((m) => (
           <button
             key={m}
             onClick={() => setMode(m)}
-            className={`whitespace-nowrap rounded-full px-5 py-2.5 font-semibold transition-colors ${mode === m ? "bg-gold text-cocoa" : "text-cream/70 hover:text-cream"}`}
+            className={`whitespace-nowrap rounded-full px-5 py-2.5 font-semibold transition-colors ${mode === m ? "bg-cocoa text-white" : "text-cocoa-3 hover:text-cocoa"}`}
           >
             {m === "3d" ? t(lang, "mode3d") : t(lang, "modeFull")}
           </button>
@@ -58,13 +58,13 @@ function Hud() {
       <button
         onClick={() => (demoRunning ? stopDemo() : runDemo())}
         className={`flex items-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 font-semibold transition-colors ${
-          demoRunning ? "bg-berry text-white" : "text-cream/80 hover:bg-white/5"
+          demoRunning ? "bg-berry text-white" : "bg-gold text-cocoa hover:bg-gold-2"
         }`}
       >
         <span>{demoRunning ? "■" : "▶"}</span>
         {demoRunning ? t(lang, "demoStop") : t(lang, "demo")}
       </button>
-      <button onClick={toggleSound} className="rounded-full px-4 py-2.5 text-cream/70 hover:bg-white/5" title={t(lang, "sound")}>
+      <button onClick={toggleSound} className="rounded-full px-4 py-2.5 text-cocoa-3 hover:bg-cocoa/5" title={t(lang, "sound")}>
         {soundOn ? "🔊" : "🔈"}
       </button>
     </div>
@@ -77,22 +77,22 @@ function StoryOverlays() {
   const synced = new Date(catalog.syncedAt).toLocaleDateString("ru-RU");
   return (
     <div className="pointer-events-none absolute inset-0 z-10">
-      <div className="absolute left-[7vw] top-1/2 max-w-[520px] -translate-y-1/2" style={{ opacity: band(p, 0, 0.2), transform: `translateY(calc(-50% - ${p * 200}px))` }}>
+      <div className="absolute left-[7vw] top-1/2 max-w-[520px]" style={{ opacity: band(p, 0, 0.2), transform: `translateY(calc(-50% - ${p * 200}px))` }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={asset("/brand/safia-logo-light.png")} alt="Safia café & bakery" className="mb-8 h-[150px] w-auto" draggable={false} />
-        <p className="text-[13px] font-bold uppercase tracking-[0.35em] text-gold">{t(lang, "heroKicker")}</p>
-        <h1 className="mt-5 font-serif text-[clamp(40px,5vw,76px)] leading-[1.02] text-cream">{t(lang, "heroTitle")}</h1>
-        <p className="bounce-hint mt-10 text-[14px] uppercase tracking-[0.3em] text-cream/50">↓ {t(lang, "heroScroll")}</p>
+        <img src={asset("/brand/safia-logo.png")} alt="Safia café & bakery" className="mb-8 h-[170px] w-auto" draggable={false} />
+        <p className="text-[13px] font-bold uppercase tracking-[0.35em] text-gold-deep">{t(lang, "heroKicker")}</p>
+        <h1 className="mt-5 font-serif text-[clamp(40px,5vw,76px)] leading-[1.02] text-cocoa">{t(lang, "heroTitle")}</h1>
+        <p className="bounce-hint mt-10 text-[14px] uppercase tracking-[0.3em] text-cocoa-3">↓ {t(lang, "heroScroll")}</p>
       </div>
       <div className="absolute left-[7vw] top-1/2 max-w-[440px] -translate-y-1/2" style={{ opacity: band(p, 0.36, 0.56) }}>
-        <p className="text-[13px] font-bold uppercase tracking-[0.35em] text-gold">● {t(lang, "powerOn")}</p>
-        <p className="mt-4 font-serif text-[clamp(28px,3vw,46px)] leading-tight text-cream">{t(lang, "powerOnSub")}</p>
+        <p className="text-[13px] font-bold uppercase tracking-[0.35em] text-gold-deep"><span className="text-rose-deep">●</span> {t(lang, "powerOn")}</p>
+        <p className="mt-4 font-serif text-[clamp(28px,3vw,46px)] leading-tight text-cocoa">{t(lang, "powerOnSub")}</p>
       </div>
       <div className="absolute right-[6vw] top-1/2 max-w-[400px] -translate-y-1/2 text-right" style={{ opacity: band(p, 0.64, 0.84) }}>
-        <p className="font-serif text-[clamp(28px,3vw,46px)] leading-tight text-cream">{t(lang, "focusTitle")}</p>
-        <p className="mt-3 text-[16px] text-cream/60">{t(lang, "focusSub")}</p>
-        <p className="mt-6 text-[48px] font-extrabold text-gold-2">
-          {catalog.products.length} <span className="text-[16px] font-semibold text-cream/50">/ {catalog.categories.length} cat. · {synced}</span>
+        <p className="font-serif text-[clamp(28px,3vw,46px)] leading-tight text-cocoa">{t(lang, "focusTitle")}</p>
+        <p className="mt-3 text-[16px] text-cocoa-3">{t(lang, "focusSub")}</p>
+        <p className="mt-6 text-[48px] font-extrabold text-gold-deep">
+          {catalog.products.length} <span className="text-[16px] font-semibold text-cocoa-3">/ {catalog.categories.length} cat. · {synced}</span>
         </p>
       </div>
     </div>
@@ -141,12 +141,12 @@ export function Showcase() {
     if (can3d === false) setProgress(1);
   }, [can3d, setProgress]);
 
-  if (can3d === null) return <div className="h-screen bg-[#120c09]" />;
+  if (can3d === null) return <div className="h-screen bg-[#fbf9f5]" />;
 
   // 2D-fallback для слабых/мобильных устройств
   if (!can3d) {
     return (
-      <main className="flex h-[100svh] flex-col bg-[radial-gradient(ellipse_at_top,#3a281e,#120c09_70%)]">
+      <main className="flex h-[100svh] flex-col bg-[radial-gradient(ellipse_at_top,#ffffff,#f4ecd1_80%)]">
         <div className="min-h-0 flex-1 p-2">
           <FitBox w={KIOSK_W} h={KIOSK_H} pad={1}>
             <KioskApp />
@@ -157,21 +157,21 @@ export function Showcase() {
   }
 
   return (
-    <main className="relative bg-[radial-gradient(ellipse_at_50%_30%,#3a281e_0%,#1a110d_45%,#0d0907_100%)]">
+    <main className="relative bg-[radial-gradient(ellipse_at_50%_35%,#ffffff_0%,#fbf8f2_40%,#f3ead7_100%)]">
       <section ref={sectionRef} style={{ height: "520vh" }} className="relative">
         <div className="sticky top-0 h-screen w-full overflow-hidden">
-          {/* тёплое «боке» кофейни */}
-          <div className="pointer-events-none absolute inset-0 opacity-60">
+          {/* мягкое «боке» в цветах бренда: золото и розовый берет */}
+          <div className="pointer-events-none absolute inset-0">
             {[
-              [12, 22, 280, "#c19a5b"],
-              [82, 18, 220, "#e0c28c"],
-              [70, 78, 320, "#a8323e"],
-              [20, 80, 260, "#c19a5b"],
+              [10, 18, 340, "#dcc38b"],
+              [84, 14, 260, "#eab3bd"],
+              [74, 76, 380, "#e9dab0"],
+              [16, 78, 300, "#eab3bd"],
             ].map(([x, y, s, c], i) => (
               <span
                 key={i}
                 className="absolute rounded-full blur-[90px]"
-                style={{ left: `${x}%`, top: `${y}%`, width: s as number, height: s as number, background: c as string, opacity: 0.18 }}
+                style={{ left: `${x}%`, top: `${y}%`, width: s as number, height: s as number, background: c as string, opacity: 0.45 }}
               />
             ))}
           </div>
@@ -185,10 +185,10 @@ export function Showcase() {
 
       {/* Полноэкранный режим: тот же стейт, без потери корзины и шага */}
       {mode === "fullscreen" && (
-        <div className="anim-fade-up fixed inset-0 z-50 bg-[radial-gradient(ellipse_at_50%_20%,rgba(58,40,30,0.92),rgba(13,9,7,0.97))] backdrop-blur-xl">
+        <div className="anim-fade-up fixed inset-0 z-50 bg-[radial-gradient(ellipse_at_50%_20%,rgba(255,255,255,0.94),rgba(243,234,215,0.97))] backdrop-blur-xl">
           <div className="h-full w-full px-4 pb-24 pt-4">
             <FitBox w={KIOSK_W} h={KIOSK_H} pad={1}>
-              <div className="overflow-hidden rounded-[28px] shadow-[0_40px_120px_-20px_rgba(0,0,0,0.9),0_0_0_10px_#1c1410,0_0_0_11px_rgba(224,194,140,0.35)]">
+              <div className="overflow-hidden rounded-[28px] shadow-[0_40px_120px_-30px_rgba(132,96,75,0.55),0_0_0_10px_#ffffff,0_0_0_12px_rgba(220,195,139,0.7)]">
                 <KioskApp />
               </div>
             </FitBox>

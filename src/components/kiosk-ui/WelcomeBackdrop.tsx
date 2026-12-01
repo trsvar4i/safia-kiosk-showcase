@@ -35,16 +35,14 @@ void main() {
   vec2 r = vec2(fbm(p + 3.2 * q + vec2(1.7, 9.2) + t * 0.6), fbm(p + 3.2 * q + vec2(8.3, 2.8) - t * 0.4));
   float f = fbm(p + 3.6 * r);
 
-  vec3 cocoa = vec3(0.10, 0.067, 0.051);
-  vec3 coffee = vec3(0.24, 0.155, 0.11);
-  vec3 caramel = vec3(0.58, 0.42, 0.24);
-  vec3 cream = vec3(0.93, 0.85, 0.72);
-  vec3 col = mix(cocoa, coffee, smoothstep(0.15, 0.6, f));
-  col = mix(col, caramel, smoothstep(0.55, 0.85, f) * 0.55);
-  col = mix(col, cream, smoothstep(0.78, 0.98, f * (0.85 + 0.3 * length(r))) * 0.45);
-  // мягкий свет сверху и виньетка
-  col += vec3(0.08, 0.05, 0.02) * smoothstep(0.4, 1.0, uv.y);
-  col *= 0.55 + 0.45 * smoothstep(1.25, 0.25, length(uv - vec2(0.5, 0.62)));
+  // светлая палитра Safia: белый, песок #F4ECD1, золото #DCC38B, розовый берет #EAB3BD
+  vec3 white = vec3(1.0, 0.995, 0.985);
+  vec3 sand = vec3(0.957, 0.925, 0.82);
+  vec3 gold = vec3(0.863, 0.765, 0.545);
+  vec3 rose = vec3(0.918, 0.702, 0.741);
+  vec3 col = mix(white, sand, smoothstep(0.2, 0.65, f));
+  col = mix(col, gold, smoothstep(0.6, 0.9, f) * 0.35);
+  col = mix(col, rose, smoothstep(0.7, 0.98, f * (0.85 + 0.3 * length(r))) * 0.3);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -113,7 +111,7 @@ export function WelcomeBackdrop() {
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   return (
-    <div className="absolute inset-0 overflow-hidden bg-cocoa" aria-hidden>
+    <div className="absolute inset-0 overflow-hidden bg-paper" aria-hidden>
       <CoffeeSwirl paused={videoReady} />
       {!videoFailed && (
         <video
@@ -128,8 +126,8 @@ export function WelcomeBackdrop() {
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${videoReady ? "opacity-100" : "opacity-0"}`}
         />
       )}
-      {/* затемнение для читаемости текста и кнопок */}
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(43,29,22,0.12)_0%,rgba(43,29,22,0.4)_45%,rgba(43,29,22,0.92)_78%,#2b1d16_100%)]" />
+      {/* осветление к низу — для читаемости текста и кнопок */}
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.35)_40%,rgba(255,255,255,0.9)_70%,#ffffff_100%)]" />
     </div>
   );
 }

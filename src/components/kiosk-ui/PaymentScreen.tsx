@@ -42,8 +42,8 @@ export function PaymentScreen() {
     <div className="flex h-full flex-col bg-cream">
       <ScreenHeader title={tr("paymentTitle")} sub={tr("paymentSub")} />
 
-      <div className="mx-10 mt-8 flex items-center justify-between rounded-[28px] bg-cocoa px-8 py-6 text-cream">
-        <span className="text-[18px] text-cream/60">
+      <div className="mx-10 mt-8 flex items-center justify-between rounded-[28px] bg-sand px-8 py-6 text-cocoa shadow-[inset_0_0_0_1.5px_rgba(220,195,139,0.6)]">
+        <span className="text-[18px] text-cocoa-3">
           {tr("total")} · {tt.count} {tr("items")}
         </span>
         <span className="text-[38px] font-extrabold tabular-nums">{price(tt.total)}</span>

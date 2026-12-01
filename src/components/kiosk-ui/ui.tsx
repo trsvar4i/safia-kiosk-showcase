@@ -140,7 +140,7 @@ export function ProductImage({ src, alt, className = "" }: { src: string; alt: s
 }
 
 /** Псевдо-QR (детерминированный узор) для экранов лояльности и оплаты. */
-export function QrArt({ seed = "safia", size = 200, accent = "#2b1d16" }: { seed?: string; size?: number; accent?: string }) {
+export function QrArt({ seed = "safia", size = 200, accent = "#1c1c1c" }: { seed?: string; size?: number; accent?: string }) {
   const cells = useMemo(() => {
     const n = 25;
     let h = 0;

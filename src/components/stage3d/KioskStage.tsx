@@ -12,7 +12,7 @@ const smooth = (a: number, b: number, v: number) => {
 };
 
 /** Точка фокуса финального кадра: чуть ниже центра экрана, чтобы были видны модули под ним. */
-const FOCUS_Y = SCREEN_Y - 0.16;
+const FOCUS_Y = SCREEN_Y - 0.12;
 
 /** Хореография камеры: общий план → включение → наезд на экран. */
 function CameraRig() {
@@ -28,7 +28,7 @@ function CameraRig() {
 
     // Финальная дистанция: экран + полка модулей помещаются по высоте
     const vFov = THREE.MathUtils.degToRad(cam.fov);
-    const frameH = SCREEN_H + 0.66; // экран + логотип + полка модулей + место под HUD
+    const frameH = SCREEN_H + 0.74; // экран + фирменная шапка + полка модулей + место под HUD
     let dist = frameH / 0.92 / 2 / Math.tan(vFov / 2);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
     dist = Math.max(dist, 1.0 / 2 / Math.tan(hFov / 2));
@@ -63,14 +63,14 @@ function Lights() {
   });
   return (
     <>
-      <ambientLight intensity={0.15} color="#ffe9cc" />
+      <ambientLight intensity={0.45} color="#fff6ea" />
       <spotLight ref={key} position={[3, 5, 4]} angle={0.45} penumbra={0.9} intensity={18} color="#ffe3bd" castShadow shadow-mapSize={[1024, 1024]} />
-      <pointLight position={[-3, 2.5, -2]} intensity={6} color="#c19a5b" />
+      <pointLight position={[-3, 2.5, -2]} intensity={5} color="#eab3bd" />
       <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={2.5} color="#fff1dd" position={[0, 4, 3]} scale={[6, 2, 1]} />
-        <Lightformer form="rect" intensity={1.2} color="#e0c28c" position={[-4, 2, 0]} rotation-y={Math.PI / 2} scale={[4, 3, 1]} />
-        <Lightformer form="rect" intensity={0.8} color="#ffd9a8" position={[4, 1, -2]} rotation-y={-Math.PI / 2} scale={[4, 3, 1]} />
-        <Lightformer form="ring" intensity={1.5} color="#c19a5b" position={[0, 1, -5]} scale={3} />
+        <Lightformer form="rect" intensity={2.5} color="#ffffff" position={[0, 4, 3]} scale={[6, 2, 1]} />
+        <Lightformer form="rect" intensity={1.2} color="#f4ecd1" position={[-4, 2, 0]} rotation-y={Math.PI / 2} scale={[4, 3, 1]} />
+        <Lightformer form="rect" intensity={0.9} color="#fbe3e7" position={[4, 1, -2]} rotation-y={-Math.PI / 2} scale={[4, 3, 1]} />
+        <Lightformer form="ring" intensity={1.5} color="#dcc38b" position={[0, 1, -5]} scale={3} />
       </Environment>
     </>
   );
@@ -89,11 +89,7 @@ export function KioskStage() {
         <CameraRig />
         <Lights />
         <KioskModel />
-        <ContactShadows position={[0, 0, 0]} opacity={0.65} scale={5} blur={2.4} far={2.5} color="#000" />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, 0]} receiveShadow>
-          <circleGeometry args={[3.2, 64]} />
-          <meshStandardMaterial color="#1c130f" roughness={0.85} transparent opacity={0.6} />
-        </mesh>
+        <ContactShadows position={[0, 0, 0]} opacity={0.5} scale={5} blur={2.6} far={2.5} color="#5a4232" />
       </Suspense>
     </Canvas>
   );

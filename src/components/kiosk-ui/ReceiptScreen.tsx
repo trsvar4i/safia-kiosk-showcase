@@ -33,21 +33,22 @@ export function ReceiptScreen() {
   const time = new Date(order.at);
 
   return (
-    <div className="relative flex h-full flex-col items-center overflow-hidden bg-cocoa px-10 pt-20 text-cream">
-      <div className="absolute -top-40 left-1/2 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-gold/20 blur-3xl" />
+    <div className="relative flex h-full flex-col items-center overflow-hidden bg-cream px-10 pt-20 text-cocoa">
+      <div className="absolute -top-40 left-1/2 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-gold/35 blur-3xl" />
+      <div className="absolute -right-40 top-40 h-[360px] w-[360px] rounded-full bg-rose/30 blur-3xl" />
       <p className="anim-fade-up relative font-serif text-[64px] leading-none">{tr("thanks")}</p>
-      <p className="anim-fade-up relative mt-8 text-[16px] uppercase tracking-[0.3em] text-cream/55">{tr("orderNumber")}</p>
-      <p className="anim-pop relative mt-2 text-[150px] font-extrabold leading-none tabular-nums text-gold-2" style={{ animationDelay: "200ms" }}>
+      <p className="anim-fade-up relative mt-8 text-[16px] uppercase tracking-[0.3em] text-cocoa-3">{tr("orderNumber")}</p>
+      <p className="anim-pop relative mt-2 text-[150px] font-extrabold leading-none tabular-nums text-gold-deep" style={{ animationDelay: "200ms" }}>
         {String(order.number).padStart(3, "0")}
       </p>
-      <p className="relative mt-3 max-w-[520px] text-center text-[20px] text-cream/75">
+      <p className="relative mt-3 max-w-[520px] text-center text-[20px] text-cocoa-2">
         {order.orderType === "dine-in" ? tr("pickup") : tr("pickupTake")}
       </p>
 
       {/* Чек, выезжающий из принтера */}
       <div className="relative mt-10 w-[460px]">
-        <div className="mx-auto h-4 w-[500px] -translate-x-5 rounded-full bg-black/50 shadow-[inset_0_3px_6px_rgba(0,0,0,0.8)]" />
-        <div className="print-out relative -mt-2 mx-auto w-[440px] bg-[#fdfbf6] px-8 pb-10 pt-8 font-mono text-[15px] text-cocoa shadow-2xl">
+        <div className="mx-auto h-4 w-[500px] -translate-x-5 rounded-full bg-cocoa shadow-[inset_0_3px_6px_rgba(0,0,0,0.6)]" />
+        <div className="print-out relative -mt-2 mx-auto w-[440px] bg-white px-8 pb-10 pt-8 font-mono text-[15px] text-cocoa shadow-[0_30px_60px_-20px_rgba(132,96,75,0.4)]">
           <SafiaLogo height={96} className="mx-auto" />
           <p className="mt-3 text-center text-[12px] text-cocoa-3">{tr("cashier")}</p>
           <p className="text-center text-[12px] text-cocoa-3">
@@ -84,7 +85,7 @@ export function ReceiptScreen() {
               <span className="tabular-nums">+{order.earned.toLocaleString("ru-RU")} Coins</span>
             </div>
           )}
-          <div className="absolute inset-x-0 -bottom-3 h-3 bg-[linear-gradient(135deg,#fdfbf6_50%,transparent_50%),linear-gradient(225deg,#fdfbf6_50%,transparent_50%)] bg-[length:16px_12px]" />
+          <div className="absolute inset-x-0 -bottom-3 h-3 bg-[linear-gradient(135deg,#ffffff_50%,transparent_50%),linear-gradient(225deg,#ffffff_50%,transparent_50%)] bg-[length:16px_12px]" />
         </div>
       </div>
 
@@ -93,8 +94,8 @@ export function ReceiptScreen() {
           {tr("newOrder")}
         </Button>
         {!demo && (
-          <span className="w-[170px] text-center text-[15px] leading-tight text-cream/55">
-            {tr("autoReset")} <b className="text-cream tabular-nums">{left}</b> {tr("sec")}
+          <span className="w-[170px] text-center text-[15px] leading-tight text-cocoa-3">
+            {tr("autoReset")} <b className="text-cocoa tabular-nums">{left}</b> {tr("sec")}
           </span>
         )}
       </div>

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Интерактивная презентация кассы самообслуживания Safia: 3D-стенд и полноценная симуляция заказа на RU / UZ / EN.",
 };
 
-export const viewport: Viewport = { themeColor: "#120c09" };
+export const viewport: Viewport = { themeColor: "#fbf9f5" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

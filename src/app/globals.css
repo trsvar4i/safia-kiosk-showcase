@@ -1,19 +1,24 @@
 @import "tailwindcss";
 
-/* ───── Дизайн-токены Safia: французская пекарня × узбекский уют ───── */
+/* ───── Дизайн-токены Safia — по официальному сайту safiadelivery.com ─────
+   Белый фон, светло-серые поверхности, почти чёрный текст (как графитовая надпись логотипа),
+   фирменное золото #DCC38B (шкала primary 50…950 сайта) и розовый берет девочки как второй акцент. */
 :root {
-  --cream: #f7f1e8;
-  --cream-2: #efe5d6;
-  --paper: #fffdf9;
-  --cocoa: #2b1d16;
-  --cocoa-2: #4a352a;
-  --cocoa-3: #8a7465;
-  --gold: #c19a5b;
-  --gold-2: #e0c28c;
-  --gold-deep: #9c7a40;
-  --berry: #a8323e;
-  --pista: #5f7d4e;
-  --line: rgba(43, 29, 22, 0.1);
+  --cream: #f8f8f8; /* neutral-color сайта: фон приложения */
+  --cream-2: #f1f1f1; /* secondary-200/300: подложки, чипы */
+  --paper: #ffffff;
+  --sand: #f4ecd1; /* primary-50: тёплая подложка */
+  --cocoa: #1c1c1c; /* графит надписи «Safia» */
+  --cocoa-2: #3d3d3d;
+  --cocoa-3: #7a7a7a;
+  --gold: #dcc38b; /* primary-500 — фирменный */
+  --gold-2: #e9dab0; /* primary-100/200 */
+  --gold-deep: #84604b; /* primary-950 — золото для текста на белом */
+  --rose: #eab3bd; /* берет девочки */
+  --rose-deep: #c9707f;
+  --berry: #d4485d;
+  --pista: #4f9d69;
+  --line: rgba(10, 10, 10, 0.08);
 
   /* Токены shadcn / aliakseych/components, сопоставленные с палитрой Safia */
   --background: var(--cream);
@@ -39,6 +44,9 @@
   --color-cream: var(--cream);
   --color-cream-2: var(--cream-2);
   --color-paper: var(--paper);
+  --color-sand: var(--sand);
+  --color-rose: var(--rose);
+  --color-rose-deep: var(--rose-deep);
   --color-cocoa: var(--cocoa);
   --color-cocoa-2: var(--cocoa-2);
   --color-cocoa-3: var(--cocoa-3);
@@ -71,7 +79,7 @@
 
 html,
 body {
-  background: #120c09;
+  background: #fbf9f5;
   color: var(--cocoa);
   font-family: var(--font-geologica), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -105,7 +113,7 @@ html.lenis body {
   position: absolute;
   border-radius: 9999px;
   pointer-events: none;
-  background: radial-gradient(circle, rgba(224, 194, 140, 0.55) 0%, rgba(193, 154, 91, 0.25) 45%, transparent 70%);
+  background: radial-gradient(circle, rgba(220, 195, 139, 0.5) 0%, rgba(220, 195, 139, 0.2) 45%, transparent 70%);
   transform: translate(-50%, -50%) scale(0);
   animation: ripple 650ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
   z-index: 9999;
