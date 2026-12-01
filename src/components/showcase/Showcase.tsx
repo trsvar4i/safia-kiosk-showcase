@@ -9,6 +9,7 @@ import { catalog } from "@/lib/catalog";
 import { useKioskStore } from "@/store/useKioskStore";
 import { useSceneStore } from "@/store/useSceneStore";
 import { play } from "@/lib/sound";
+import { asset } from "@/lib/utils";
 import { KioskApp, KIOSK_H, KIOSK_W } from "@/components/kiosk-ui/KioskApp";
 import { FitBox } from "./FitBox";
 import { runDemo, stopDemo } from "./autoDemo";
@@ -78,7 +79,7 @@ function StoryOverlays() {
     <div className="pointer-events-none absolute inset-0 z-10">
       <div className="absolute left-[7vw] top-1/2 max-w-[520px] -translate-y-1/2" style={{ opacity: band(p, 0, 0.2), transform: `translateY(calc(-50% - ${p * 200}px))` }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/safia-logo-light.png" alt="Safia café & bakery" className="mb-8 h-[150px] w-auto" draggable={false} />
+        <img src={asset("/brand/safia-logo-light.png")} alt="Safia café & bakery" className="mb-8 h-[150px] w-auto" draggable={false} />
         <p className="text-[13px] font-bold uppercase tracking-[0.35em] text-gold">{t(lang, "heroKicker")}</p>
         <h1 className="mt-5 font-serif text-[clamp(40px,5vw,76px)] leading-[1.02] text-cream">{t(lang, "heroTitle")}</h1>
         <p className="bounce-hint mt-10 text-[14px] uppercase tracking-[0.3em] text-cream/50">↓ {t(lang, "heroScroll")}</p>

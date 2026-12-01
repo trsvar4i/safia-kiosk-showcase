@@ -3,6 +3,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox, useTexture } from "@react-three/drei";
 import * as THREE from "three";
+import { asset } from "@/lib/utils";
 import { useKioskStore } from "@/store/useKioskStore";
 import { useSceneStore } from "@/store/useSceneStore";
 import { KIOSK_H, KIOSK_W } from "@/components/kiosk-ui/KioskApp";
@@ -23,7 +24,7 @@ export const smooth = (a: number, b: number, v: number) => {
 
 /** Фирменный логотип Safia: полный (на колонну) и девочка (на верх корпуса). */
 function useBrandTextures() {
-  const [logo, girl] = useTexture(["/brand/safia-logo.png", "/brand/safia-girl.png"]);
+  const [logo, girl] = useTexture([asset("/brand/safia-logo.png"), asset("/brand/safia-girl.png")]);
   for (const t of [logo, girl]) {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;

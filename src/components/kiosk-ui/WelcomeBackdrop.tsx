@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { asset } from "@/lib/utils";
 
 /**
  * Фон приветственного экрана.
@@ -7,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
  * 2. Пока видео нет или оно не загрузилось — генеративная «кофе со сливками» анимация на WebGL:
  *    медленные завихрения какао, карамели и молочной пены. Лёгкая: рисуется в низком разрешении.
  */
-export const WELCOME_VIDEO = "/media/welcome.mp4";
+export const WELCOME_VIDEO = asset("/media/welcome.mp4");
 
 const FRAG = `
 precision mediump float;

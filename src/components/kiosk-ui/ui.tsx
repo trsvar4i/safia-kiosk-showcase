@@ -4,7 +4,7 @@ import { Minus, Plus } from "lucide-react";
 import { LANGS, formatPrice, t, type DictKey, type Lang } from "@/i18n";
 import { useKioskStore } from "@/store/useKioskStore";
 import { play } from "@/lib/sound";
-import { cn } from "@/lib/utils";
+import { asset, cn } from "@/lib/utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 
 export const useT = () => {
@@ -104,7 +104,7 @@ export function SafiaLogo({ className = "", light = false, height = 80 }: { clas
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={light ? "/brand/safia-logo-light.png" : "/brand/safia-logo.png"}
+      src={asset(light ? "/brand/safia-logo-light.png" : "/brand/safia-logo.png")}
       alt="Safia café & bakery"
       draggable={false}
       style={{ height, width: "auto" }}
