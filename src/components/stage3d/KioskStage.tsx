@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import { useSceneStore } from "@/store/useSceneStore";
-import { KioskModel, SCREEN_H, SCREEN_Y } from "./KioskModel";
+import { KioskModel, SCREEN_H, SCREEN_W, SCREEN_Y } from "./KioskModel";
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -13,6 +13,7 @@ const smooth = (a: number, b: number, v: number) => {
 
 /** Точка фокуса финального кадра: чуть ниже центра экрана, чтобы были видны модули под ним. */
 const FOCUS_Y = SCREEN_Y - 0.12;
+const ORIGIN = new THREE.Vector3(0, 1.3, 0);
 
 /** Хореография камеры: общий план → включение → наезд на экран. */
 function CameraRig() {
@@ -31,21 +32,30 @@ function CameraRig() {
     const frameH = SCREEN_H + 0.74; // экран + фирменная шапка + полка модулей + место под HUD
     let dist = frameH / 0.92 / 2 / Math.tan(vFov / 2);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
-    dist = Math.max(dist, 1.0 / 2 / Math.tan(hFov / 2));
+    // Портрет (телефон, планшет): экран занимает почти всю ширину — так удобнее нажимать
+    const portrait = aspect < 0.85;
+    const frameW = portrait ? SCREEN_W + 0.1 : 1.0;
+    dist = Math.max(dist, frameW / 2 / Math.tan(hFov / 2));
 
     const a = smooth(0, 0.35, p); // облёт
     const b = smooth(0.45, 1, p); // наезд
     const pointer = state.pointer;
 
-    const start = new THREE.Vector3(2.4, 2.3, 5.4);
-    const mid = new THREE.Vector3(0.9, 1.75, 4.2);
+    // На узком экране общий план отодвигаем, чтобы стойка целиком помещалась по ширине
+    const back = portrait ? THREE.MathUtils.clamp(0.62 / aspect, 1.35, 1.9) : 1;
+    const start = new THREE.Vector3(2.4, 2.3, 5.4).sub(ORIGIN).multiplyScalar(back).add(ORIGIN);
+    const mid = new THREE.Vector3(0.9, 1.75, 4.2).sub(ORIGIN).multiplyScalar(Math.max(1, back * 0.9)).add(ORIGIN);
     const end = new THREE.Vector3(0, FOCUS_Y, 0.02 + dist);
     tmpPos.current.copy(start).lerp(mid, a).lerp(end, b);
     // лёгкий параллакс от курсора до фиксации экрана
     tmpPos.current.x += pointer.x * 0.12 * (1 - b);
     tmpPos.current.y += pointer.y * 0.06 * (1 - b);
 
-    tmpLook.current.set(0, THREE.MathUtils.lerp(1.3, FOCUS_Y, smooth(0.2, 1, p)), 0);
+    // На портрете взгляд выше центра — стойка опускается вниз кадра, сверху остаётся место под текст
+    const lift = portrait ? 1.05 * (1 - b) : 0;
+    // Альбомный планшет / узкий ноутбук: взгляд левее — стойка уходит вправо и не перекрывает заголовок слева
+    const side = !portrait ? THREE.MathUtils.clamp((1.62 - aspect) * 1.6, 0, 0.55) * (1 - b) : 0;
+    tmpLook.current.set(-side, THREE.MathUtils.lerp(1.3, FOCUS_Y, smooth(0.2, 1, p)) + lift, 0);
     cam.position.x = THREE.MathUtils.damp(cam.position.x, tmpPos.current.x, 6, dt);
     cam.position.y = THREE.MathUtils.damp(cam.position.y, tmpPos.current.y, 6, dt);
     cam.position.z = THREE.MathUtils.damp(cam.position.z, tmpPos.current.z, 6, dt);
@@ -80,7 +90,7 @@ export function KioskStage() {
   return (
     <Canvas
       shadows
-      dpr={[1, 1.75]}
+      dpr={[1, typeof window !== "undefined" && window.innerWidth < 768 ? 1.5 : 1.75]}
       camera={{ fov: 32, position: [2.4, 2.3, 5.4], near: 0.05, far: 50 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping }}
       style={{ position: "absolute", inset: 0 }}

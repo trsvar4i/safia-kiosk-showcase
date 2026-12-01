@@ -41,3 +41,9 @@ export function quadToMatrix3d(w: number, h: number, dst: number[]) {
   const t = multmm(d, adj(s)).map((x, _, arr) => x / arr[8]);
   return `matrix3d(${t[0]},${t[3]},0,${t[6]},${t[1]},${t[4]},0,${t[7]},0,0,1,0,${t[2]},${t[5]},0,${t[8]})`;
 }
+
+/**
+ * Габарит стойки на экране в CSS-пикселях относительно канваса.
+ * Обновляется каждый кадр — по нему подписи на лендинге ищут свободное место.
+ */
+export const kioskBounds = { l: 0, r: 0, t: 0, b: 0, vw: 0, vh: 0, ready: false };

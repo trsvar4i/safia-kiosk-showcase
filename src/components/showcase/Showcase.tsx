@@ -5,20 +5,17 @@ import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { t } from "@/i18n";
-import { catalog } from "@/lib/catalog";
 import { useKioskStore } from "@/store/useKioskStore";
 import { useSceneStore } from "@/store/useSceneStore";
 import { play } from "@/lib/sound";
-import { asset } from "@/lib/utils";
 import { KioskApp, KIOSK_H, KIOSK_W } from "@/components/kiosk-ui/KioskApp";
 import { FitBox } from "./FitBox";
+import { BusinessSection } from "./BusinessSection";
 import { runDemo, stopDemo } from "./autoDemo";
+import { StoryOverlays } from "./StoryOverlays";
 
 const KioskStage = dynamic(() => import("@/components/stage3d/KioskStage").then((m) => m.KioskStage), { ssr: false });
 const ScreenSurface = dynamic(() => import("@/components/stage3d/ScreenSurface").then((m) => m.ScreenSurface), { ssr: false });
-
-const band = (p: number, a: number, b: number, fade = 0.06) =>
-  Math.min(1, Math.max(0, Math.min((p - a) / fade + 1, (b - p) / fade + 1)));
 
 function useCanUse3D() {
   const [ok, setOk] = useState<boolean | null>(null);
@@ -28,19 +25,19 @@ function useCanUse3D() {
       const c = document.createElement("canvas");
       webgl = !!(c.getContext("webgl2") || c.getContext("webgl"));
     } catch {}
-    const small = window.matchMedia("(max-width: 767px)").matches;
-    setOk(webgl && !small);
+    // 3D работает и на телефонах/планшетах; 2D-режим — только без WebGL
+    setOk(webgl);
   }, []);
   return ok;
 }
 
 function Hud() {
   const lang = useKioskStore((s) => s.lang);
-  const { mode, setMode, soundOn, toggleSound, demoRunning, screenLive } = useSceneStore();
-  const visible = screenLive || mode === "fullscreen";
+  const { mode, setMode, soundOn, toggleSound, demoRunning, screenLive, pastStage } = useSceneStore();
+  const visible = mode === "fullscreen" || (screenLive && !pastStage);
   return (
     <div
-      className={`fixed bottom-6 left-1/2 z-[100] flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-white/80 p-1.5 text-[14px] text-cocoa shadow-[0_24px_60px_-24px_rgba(132,96,75,0.45)] backdrop-blur-xl transition-all duration-500 ${
+      className={`fixed bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 z-[100] flex max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-white/80 p-1 text-[13px] text-cocoa sm:bottom-6 sm:gap-2 sm:p-1.5 sm:text-[14px] shadow-[0_24px_60px_-24px_rgba(132,96,75,0.45)] backdrop-blur-xl transition-all duration-500 ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"
       }`}
     >
@@ -49,7 +46,7 @@ function Hud() {
           <button
             key={m}
             onClick={() => setMode(m)}
-            className={`whitespace-nowrap rounded-full px-5 py-2.5 font-semibold transition-colors ${mode === m ? "bg-cocoa text-white" : "text-cocoa-3 hover:text-cocoa"}`}
+            className={`whitespace-nowrap rounded-full px-3 py-2 font-semibold transition-colors sm:px-5 sm:py-2.5 ${mode === m ? "bg-cocoa text-white" : "text-cocoa-3 hover:text-cocoa"}`}
           >
             {m === "3d" ? t(lang, "mode3d") : t(lang, "modeFull")}
           </button>
@@ -57,44 +54,16 @@ function Hud() {
       </div>
       <button
         onClick={() => (demoRunning ? stopDemo() : runDemo())}
-        className={`flex items-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 font-semibold transition-colors ${
+        className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-2 font-semibold transition-colors sm:px-5 sm:py-2.5 ${
           demoRunning ? "bg-berry text-white" : "bg-gold text-cocoa hover:bg-gold-2"
         }`}
       >
         <span>{demoRunning ? "■" : "▶"}</span>
-        {demoRunning ? t(lang, "demoStop") : t(lang, "demo")}
+        <span className="hidden sm:inline">{demoRunning ? t(lang, "demoStop") : t(lang, "demo")}</span>
       </button>
-      <button onClick={toggleSound} className="rounded-full px-4 py-2.5 text-cocoa-3 hover:bg-cocoa/5" title={t(lang, "sound")}>
+      <button onClick={toggleSound} className="rounded-full px-2.5 py-2 text-cocoa-3 hover:bg-cocoa/5 sm:px-4 sm:py-2.5" title={t(lang, "sound")}>
         {soundOn ? "🔊" : "🔈"}
       </button>
-    </div>
-  );
-}
-
-function StoryOverlays() {
-  const lang = useKioskStore((s) => s.lang);
-  const p = useSceneStore((s) => s.progress);
-  const synced = new Date(catalog.syncedAt).toLocaleDateString("ru-RU");
-  return (
-    <div className="pointer-events-none absolute inset-0 z-10">
-      <div className="absolute left-[7vw] top-1/2 max-w-[520px]" style={{ opacity: band(p, 0, 0.2), transform: `translateY(calc(-50% - ${p * 200}px))` }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={asset("/brand/safia-logo.png")} alt="Safia café & bakery" className="mb-8 h-[170px] w-auto" draggable={false} />
-        <p className="text-[13px] font-bold uppercase tracking-[0.35em] text-gold-deep">{t(lang, "heroKicker")}</p>
-        <h1 className="mt-5 font-serif text-[clamp(40px,5vw,76px)] leading-[1.02] text-cocoa">{t(lang, "heroTitle")}</h1>
-        <p className="bounce-hint mt-10 text-[14px] uppercase tracking-[0.3em] text-cocoa-3">↓ {t(lang, "heroScroll")}</p>
-      </div>
-      <div className="absolute left-[7vw] top-1/2 max-w-[440px] -translate-y-1/2" style={{ opacity: band(p, 0.36, 0.56) }}>
-        <p className="text-[13px] font-bold uppercase tracking-[0.35em] text-gold-deep"><span className="text-rose-deep">●</span> {t(lang, "powerOn")}</p>
-        <p className="mt-4 font-serif text-[clamp(28px,3vw,46px)] leading-tight text-cocoa">{t(lang, "powerOnSub")}</p>
-      </div>
-      <div className="absolute right-[6vw] top-1/2 max-w-[400px] -translate-y-1/2 text-right" style={{ opacity: band(p, 0.64, 0.84) }}>
-        <p className="font-serif text-[clamp(28px,3vw,46px)] leading-tight text-cocoa">{t(lang, "focusTitle")}</p>
-        <p className="mt-3 text-[16px] text-cocoa-3">{t(lang, "focusSub")}</p>
-        <p className="mt-6 text-[48px] font-extrabold text-gold-deep">
-          {catalog.products.length} <span className="text-[16px] font-semibold text-cocoa-3">/ {catalog.categories.length} cat. · {synced}</span>
-        </p>
-      </div>
     </div>
   );
 }
@@ -110,6 +79,8 @@ export function Showcase() {
   useEffect(() => {
     if (!can3d || !sectionRef.current) return;
     gsap.registerPlugin(ScrollTrigger);
+    // мобильная адресная строка меняет высоту окна — не пересчитываем сцену на каждый её сдвиг
+    ScrollTrigger.config({ ignoreMobileResize: true });
     const lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);
@@ -146,12 +117,13 @@ export function Showcase() {
   // 2D-fallback для слабых/мобильных устройств
   if (!can3d) {
     return (
-      <main className="flex h-[100svh] flex-col bg-[radial-gradient(ellipse_at_top,#ffffff,#f4ecd1_80%)]">
-        <div className="min-h-0 flex-1 p-2">
+      <main className="bg-[radial-gradient(ellipse_at_top,#ffffff,#f4ecd1_80%)]">
+        <div className="h-[100svh] p-2">
           <FitBox w={KIOSK_W} h={KIOSK_H} pad={1}>
             <KioskApp />
           </FitBox>
         </div>
+        <BusinessSection onTry={() => window.scrollTo({ top: 0, behavior: "smooth" })} />
       </main>
     );
   }
@@ -159,7 +131,7 @@ export function Showcase() {
   return (
     <main className="relative bg-[radial-gradient(ellipse_at_50%_35%,#ffffff_0%,#fbf8f2_40%,#f3ead7_100%)]">
       <section ref={sectionRef} style={{ height: "520vh" }} className="relative">
-        <div className="sticky top-0 h-screen w-full overflow-hidden">
+        <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
           {/* мягкое «боке» в цветах бренда: золото и розовый берет */}
           <div className="pointer-events-none absolute inset-0">
             {[
@@ -182,6 +154,8 @@ export function Showcase() {
           <StoryOverlays />
         </div>
       </section>
+
+      <BusinessSection />
 
       {/* Полноэкранный режим: тот же стейт, без потери корзины и шага */}
       {mode === "fullscreen" && (

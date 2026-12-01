@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { useKioskStore } from "@/store/useKioskStore";
 import { useSceneStore } from "@/store/useSceneStore";
 import { KIOSK_H, KIOSK_W } from "@/components/kiosk-ui/KioskApp";
-import { quadToMatrix3d, screenSlot } from "./screenProjector";
+import { kioskBounds, quadToMatrix3d, screenSlot } from "./screenProjector";
 
 /** Размер экрана в мировых единицах (9:16). 1 CSS px = 0.001 ед. */
 export const SCREEN_W = 0.72;
@@ -255,8 +255,33 @@ export function KioskModel() {
 
       {/* Экран: настоящий интерфейс кассы (Digital Twin) проецируется DOM-слоем */}
       <ScreenProjector />
+      <BoundsProjector />
     </group>
   );
+}
+
+/** Каждый кадр проецирует габарит стойки (8 углов) в пиксели — для раскладки подписей вокруг неё. */
+function BoundsProjector() {
+  const anchor = useRef<THREE.Group>(null);
+  const v = useMemo(() => new THREE.Vector3(), []);
+  const corners = useMemo(() => {
+    const out: [number, number, number][] = [];
+    for (const x of [-0.48, 0.48]) for (const y of [0, HEAD_Y + HEAD_H / 2]) for (const z of [-0.12, 0.3]) out.push([x, y, z]);
+    return out;
+  }, []);
+  useFrame(({ camera, size }) => {
+    if (!anchor.current) return;
+    anchor.current.updateWorldMatrix(true, false);
+    let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+    for (const [x, y, z] of corners) {
+      v.set(x, y, z).applyMatrix4(anchor.current.matrixWorld).project(camera);
+      const px = ((v.x + 1) / 2) * size.width;
+      const py = ((1 - v.y) / 2) * size.height;
+      l = Math.min(l, px); r = Math.max(r, px); t = Math.min(t, py); b = Math.max(b, py);
+    }
+    Object.assign(kioskBounds, { l, r, t, b, vw: size.width, vh: size.height, ready: true });
+  });
+  return <group ref={anchor} />;
 }
 
 /** Каждый кадр проецирует углы экрана в пиксели и выставляет matrix3d DOM-слою интерфейса. */

@@ -11,10 +11,13 @@ interface SceneState {
   demoRunning: boolean;
   /** Экран киоска интерактивен (после «включения» и наезда камеры) */
   screenLive: boolean;
+  /** Страница прокручена ниже 3D-сцены (к блоку для бизнеса) */
+  pastStage: boolean;
   setProgress: (p: number) => void;
   setMode: (m: ViewMode) => void;
   toggleSound: () => void;
   setDemoRunning: (v: boolean) => void;
+  setPastStage: (v: boolean) => void;
 }
 
 export const useSceneStore = create<SceneState>((set) => ({
@@ -23,8 +26,10 @@ export const useSceneStore = create<SceneState>((set) => ({
   soundOn: true,
   demoRunning: false,
   screenLive: false,
+  pastStage: false,
   setProgress: (progress) => set({ progress, screenLive: progress > 0.92 }),
   setMode: (mode) => set({ mode }),
   toggleSound: () => set((s) => ({ soundOn: !s.soundOn })),
   setDemoRunning: (demoRunning) => set({ demoRunning }),
+  setPastStage: (pastStage) => set({ pastStage }),
 }));
