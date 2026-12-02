@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
@@ -13,7 +13,19 @@ export const SCREEN_W = 0.72;
 export const SCREEN_H = 1.28;
 export const SCREEN_Y = 1.84;
 /** Длина бумажного чека, выезжающего из слота на передней грани полки. */
-const PAPER_LEN = 0.18;
+const PAPER_LEN = 0.12;
+/** Щель принтера на передней грани «подбородка». */
+const PAPER_Y = 0.997;
+const PAPER_Z = 0.294;
+/** Наклон панели модулей к гостю (как у настоящих киосков) и высота её верхней грани. */
+const TILT = 0.35;
+const chinTop = (z: number) => 1.13 - (z + 0.03) * Math.tan(TILT);
+/** Позиции модулей на наклонной панели. */
+/** Фаска экструзии поднимает верхнюю грань на ~6 мм — детали кладём поверх неё. */
+const SKIN = 0.0068;
+const SCANNER = new THREE.Vector3(-0.24, chinTop(0.13) + SKIN, 0.13);
+const TERMINAL = new THREE.Vector3(0.24, chinTop(0.19) + 0.03, 0.19);
+const TERMINAL_TILT = 0.6;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export const smooth = (a: number, b: number, v: number) => {
@@ -36,6 +48,178 @@ function roundedRect(w: number, h: number, r: number) {
   s.lineTo(x, y + r);
   s.quadraticCurveTo(x, y, x + r, y);
   return new THREE.ShapeGeometry(s, 12);
+}
+
+
+/** Контур скруглённого прямоугольника (для экструзий с фаской). */
+function roundedShape(w: number, h: number, r: number) {
+  const s = new THREE.Shape();
+  const x = -w / 2;
+  const y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h);
+  s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r);
+  s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+
+/** Плита с настоящей фаской по краю: ловит блики так, как литой пластик корпуса. */
+function slab(w: number, h: number, r: number, depth: number, bevel: number) {
+  const g = new THREE.ExtrudeGeometry(roundedShape(w - 2 * bevel, h - 2 * bevel, Math.max(0.002, r - bevel)), {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 5,
+    curveSegments: 18,
+  });
+  return g;
+}
+
+/** Колонна-трапеция: шире у основания, уже под полкой. */
+function taperedColumn(bottomW: number, topW: number, h: number, r: number, depth: number, bevel: number) {
+  const s = new THREE.Shape();
+  const b = bottomW / 2 - bevel;
+  const t = topW / 2 - bevel;
+  const y0 = 0;
+  const y1 = h;
+  s.moveTo(-b + r, y0);
+  s.lineTo(b - r, y0);
+  s.quadraticCurveTo(b, y0, b - (b - t) * (r / h), y0 + r);
+  s.lineTo(t + (b - t) * (r / h), y1 - r);
+  s.quadraticCurveTo(t, y1, t - r, y1);
+  s.lineTo(-t + r, y1);
+  s.quadraticCurveTo(-t, y1, -t - (b - t) * (r / h), y1 - r);
+  s.lineTo(-b + (b - t) * (r / h), y0 + r);
+  s.quadraticCurveTo(-b, y0, -b + r, y0);
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 5, curveSegments: 12 });
+}
+
+/** «Подбородок» с модулями: профиль сбоку (z, y) вытянут по ширине. Верх слегка наклонён к гостю. */
+function chinGeometry(width: number) {
+  const s = new THREE.Shape();
+  s.moveTo(-0.03, chinTop(-0.03));
+  s.lineTo(0.27, chinTop(0.27));
+  s.quadraticCurveTo(0.29, chinTop(0.29), 0.29, 1.005);
+  s.lineTo(0.29, 0.99);
+  s.quadraticCurveTo(0.29, 0.975, 0.27, 0.973);
+  s.lineTo(-0.03, 0.93);
+  s.lineTo(-0.03, chinTop(-0.03));
+  const g = new THREE.ExtrudeGeometry(s, { depth: width, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 4, curveSegments: 12 });
+  g.translate(0, 0, -width / 2);
+  g.rotateY(-Math.PI / 2);
+  return g;
+}
+
+/** Иконки-подсказки на корпусе рисуются на canvas — без внешних файлов. */
+function iconTexture(kind: "qr" | "nfc" | "receipt" | "qrcode", fg = "#8c8c8c", bg = "rgba(0,0,0,0)") {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d")!;
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = fg;
+  g.fillStyle = fg;
+  g.lineWidth = 16;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  if (kind === "nfc") {
+    for (let i = 0; i < 4; i++) {
+      g.beginPath();
+      g.arc(70, 128, 30 + i * 34, -0.9, 0.9);
+      g.stroke();
+    }
+  } else if (kind === "qr") {
+    const corner = (x: number, y: number, dx: number, dy: number) => {
+      g.beginPath();
+      g.moveTo(x, y + dy * 50);
+      g.lineTo(x, y);
+      g.lineTo(x + dx * 50, y);
+      g.stroke();
+    };
+    corner(40, 40, 1, 1);
+    corner(216, 40, -1, 1);
+    corner(40, 216, 1, -1);
+    corner(216, 216, -1, -1);
+    g.fillRect(84, 84, 36, 36);
+    g.fillRect(136, 84, 36, 36);
+    g.fillRect(84, 136, 36, 36);
+    g.fillRect(148, 148, 24, 24);
+  } else if (kind === "receipt") {
+    g.beginPath();
+    g.moveTo(72, 40);
+    g.lineTo(184, 40);
+    g.lineTo(184, 200);
+    for (let i = 0; i < 4; i++) {
+      g.lineTo(184 - 14 - i * 28, 216);
+      g.lineTo(184 - 28 - i * 28, 200);
+    }
+    g.closePath();
+    g.stroke();
+    g.lineWidth = 12;
+    for (const y of [86, 120, 154]) {
+      g.beginPath();
+      g.moveTo(100, y);
+      g.lineTo(156, y);
+      g.stroke();
+    }
+  } else {
+    // псевдо-QR для экрана телефона гостя
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, 256, 256);
+    g.fillStyle = "#1c1c1c";
+    let h = 7;
+    const rnd = () => ((h = (h * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+    const n = 21, cell = 200 / n, o = 28;
+    const finder = (x: number, y: number) => {
+      g.fillRect(o + x * cell, o + y * cell, 7 * cell, 7 * cell);
+      g.fillStyle = "#fff";
+      g.fillRect(o + (x + 1) * cell, o + (y + 1) * cell, 5 * cell, 5 * cell);
+      g.fillStyle = "#1c1c1c";
+      g.fillRect(o + (x + 2) * cell, o + (y + 2) * cell, 3 * cell, 3 * cell);
+    };
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const inFinder = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+        if (!inFinder && rnd() > 0.5) g.fillRect(o + x * cell, o + y * cell, cell, cell);
+      }
+    finder(0, 0);
+    finder(n - 7, 0);
+    finder(0, n - 7);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** Решётка динамика: сетка мелких отверстий одним InstancedMesh. */
+function SpeakerGrille({ cols, rows, step, r, ...props }: { cols: number; rows: number; step: number; r: number } & React.JSX.IntrinsicElements["group"]) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const count = cols * rows;
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    let i = 0;
+    for (let y = 0; y < rows; y++)
+      for (let x = 0; x < cols; x++) {
+        m.makeTranslation((x - (cols - 1) / 2) * step + (y % 2 ? step / 2 : 0), (y - (rows - 1) / 2) * step, 0);
+        ref.current!.setMatrixAt(i++, m);
+      }
+    ref.current!.instanceMatrix.needsUpdate = true;
+  }, [cols, rows, step]);
+  return (
+    <group {...props}>
+      <instancedMesh ref={ref} args={[undefined, undefined, count]}>
+        <circleGeometry args={[r, 10]} />
+        <meshStandardMaterial color="#1a1a1a" roughness={0.8} />
+      </instancedMesh>
+    </group>
+  );
 }
 
 /** Корпус головы: над экраном — чистое поле без наклеек. */
@@ -88,8 +272,9 @@ export function KioskModel() {
       const v = THREE.MathUtils.damp(cur, want, 4, dt);
       phone.current.userData.v = v;
       phone.current.visible = v > 0.01;
-      phone.current.position.set(-0.2, 1.17 + 0.08 * (1 - v) + Math.sin(t * 2) * 0.004, 0.33 + 0.55 * (1 - v));
-      phone.current.rotation.set(-1.2 + 0.3 * (1 - v), 0.15, 0);
+      // над окном сканера, параллельно наклонной панели, экраном вниз
+      phone.current.position.set(SCANNER.x + 0.02, SCANNER.y + 0.07 + 0.1 * (1 - v) + Math.sin(t * 2) * 0.004, SCANNER.z + 0.04 + 0.5 * (1 - v));
+      phone.current.rotation.set(TILT + 0.3 * (1 - v), 0.15, 0);
     }
 
     // NFC-терминал
@@ -114,8 +299,9 @@ export function KioskModel() {
       const v = THREE.MathUtils.damp(cur, want, 5, dt);
       card.current.userData.v = v;
       card.current.visible = v > 0.01;
-      card.current.position.set(0.24 + 0.35 * (1 - v), 1.16 + 0.16 * (1 - v), 0.32 + 0.3 * (1 - v));
-      card.current.rotation.set(-1.35 + 0.4 * (1 - v), 0, 0.25 * (1 - v));
+      // карта ложится на экран терминала, параллельно ему
+      card.current.position.set(TERMINAL.x + 0.35 * (1 - v), TERMINAL.y + 0.05 + 0.16 * (1 - v), TERMINAL.z + 0.03 + 0.3 * (1 - v));
+      card.current.rotation.set(TERMINAL_TILT - 0.4 * (1 - v), 0, 0.25 * (1 - v));
     }
 
     // Принтер: бумажный чек выезжает на экране успеха
@@ -125,7 +311,7 @@ export function KioskModel() {
         const v = clamp01((t - printStart.current) / 2.6);
         const stepped = Math.floor(v * 26) / 26;
         paper.current.scale.y = Math.max(0.001, stepped);
-        paper.current.position.y = 1.064 - (PAPER_LEN * stepped) / 2;
+        paper.current.position.y = PAPER_Y - (PAPER_LEN * stepped) / 2;
         paper.current.visible = true;
       } else {
         printStart.current = null;
@@ -134,16 +320,48 @@ export function KioskModel() {
     }
   });
 
-  // Материалы в цветах Safia: белый глянец (фон сайта), фирменное золото #DCC38B, графит надписи логотипа
+  // Материалы: белый литой пластик с лаком, шампань-металл, чёрное стекло, графит модулей
   const shell = useMemo(
-    () => new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.28, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.18, emissive: "#fffaf2", emissiveIntensity: 0.12 }),
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: "#ffffff",
+        roughness: 0.24,
+        metalness: 0,
+        clearcoat: 1,
+        clearcoatRoughness: 0.08,
+        emissive: "#fffaf2",
+        emissiveIntensity: 0.08,
+      }),
     [],
   );
-  const gold = useMemo(() => new THREE.MeshStandardMaterial({ color: "#dcc38b", metalness: 0.9, roughness: 0.26 }), []);
-  const cocoa = useMemo(() => new THREE.MeshStandardMaterial({ color: "#232323", metalness: 0.35, roughness: 0.42 }), []);
-  const glass = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#050505", metalness: 0.1, roughness: 0.08, clearcoat: 1 }), []);
-  const bezel = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#151515", metalness: 0.2, roughness: 0.18, clearcoat: 1 }), []);
-  const bezelGeo = useMemo(() => roundedRect(SCREEN_W + 0.14, SCREEN_H + 0.14, 0.045), []);
+  const gold = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#d9bf86", metalness: 1, roughness: 0.3, clearcoat: 0.3, clearcoatRoughness: 0.4 }), []);
+  const cocoa = useMemo(() => new THREE.MeshStandardMaterial({ color: "#2a2a2a", metalness: 0.25, roughness: 0.5 }), []);
+  const rubber = useMemo(() => new THREE.MeshStandardMaterial({ color: "#151515", roughness: 0.85 }), []);
+  const seam = useMemo(() => new THREE.MeshStandardMaterial({ color: "#0d0d0d", roughness: 0.7 }), []);
+  const steel = useMemo(() => new THREE.MeshStandardMaterial({ color: "#c9c9c9", metalness: 1, roughness: 0.25 }), []);
+  const glass = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#050505", metalness: 0.1, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02 }), []);
+  const bezel = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#121212", metalness: 0.2, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03 }), []);
+
+  // Геометрия корпуса — один раз
+  const geo = useMemo(
+    () => ({
+      bezel: roundedRect(SCREEN_W + 0.14, SCREEN_H + 0.14, 0.045),
+      headFront: slab(0.92, HEAD_H, 0.055, 0.04, 0.012),
+      headSeam: slab(0.905, HEAD_H - 0.015, 0.05, 0.012, 0.002),
+      headBack: slab(0.88, HEAD_H - 0.05, 0.05, 0.06, 0.016),
+      column: taperedColumn(0.46, 0.34, 0.93, 0.04, 0.17, 0.014),
+      base: slab(0.95, 0.62, 0.06, 0.03, 0.012),
+      chin: chinGeometry(0.84),
+      scannerWin: roundedRect(0.15, 0.11, 0.016),
+      scannerGlass: roundedRect(0.135, 0.095, 0.012),
+      terminalScreen: roundedRect(0.12, 0.085, 0.01),
+    }),
+    [],
+  );
+  const icons = useMemo(
+    () => ({ qr: iconTexture("qr"), receipt: iconTexture("receipt"), nfcSign: iconTexture("nfc", "#ffffff", "#000000"), qrcode: iconTexture("qrcode") }),
+    [],
+  );
 
   return (
     <group ref={group}>
@@ -153,79 +371,142 @@ export function KioskModel() {
         <meshBasicMaterial color="#dcc38b" transparent opacity={0.9} toneMapped={false} />
       </mesh>
 
-      {/* Основание: графит + золотой кант */}
-      <RoundedBox args={[0.95, 0.06, 0.62]} radius={0.025} position={[0, 0.03, 0]} material={cocoa} castShadow receiveShadow />
-      <RoundedBox args={[0.96, 0.012, 0.63]} radius={0.005} position={[0, 0.064, 0]} material={gold} />
+      {/* Основание: графитовая плита с фаской, золотой кант и болты крепления к полу */}
+      <mesh geometry={geo.base} material={cocoa} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} castShadow receiveShadow />
+      <RoundedBox args={[0.955, 0.01, 0.625]} radius={0.004} position={[0, 0.058, 0]} material={gold} />
+      {[
+        [-0.41, -0.24],
+        [0.41, -0.24],
+        [-0.41, 0.24],
+        [0.41, 0.24],
+      ].map(([x, z], i) => (
+        <mesh key={i} position={[x, 0.066, z]} material={steel}>
+          <cylinderGeometry args={[0.011, 0.011, 0.006, 20]} />
+        </mesh>
+      ))}
 
-      {/* Колонна: белый глянец */}
-      <RoundedBox args={[0.42, 1.0, 0.3]} radius={0.06} position={[0, 0.57, -0.04]} material={shell} castShadow />
-      {/* Золотые LED-полосы по краям колонны */}
-      <mesh position={[-0.185, 0.6, 0.112]}>
-        <planeGeometry args={[0.012, 0.8]} />
+      {/* Колонна: трапеция из белого пластика */}
+      <mesh geometry={geo.column} material={shell} position={[0, 0.064, -0.114]} castShadow />
+      {/* Золотые LED-полосы по передней грани колонны */}
+      <mesh position={[-0.135, 0.52, 0.0715]}>
+        <planeGeometry args={[0.01, 0.78]} />
         <meshStandardMaterial ref={ledMat} color="#dcc38b" emissive="#dcc38b" emissiveIntensity={0} toneMapped={false} />
       </mesh>
-      <mesh position={[0.185, 0.6, 0.112]}>
-        <planeGeometry args={[0.012, 0.8]} />
+      <mesh position={[0.135, 0.52, 0.0715]}>
+        <planeGeometry args={[0.01, 0.78]} />
         <LedMaterial matRef={ledMat} />
       </mesh>
-      {/* Голова: золотая «рамка-обод» сзади и белый корпус спереди — двухтоновый силуэт */}
-      <RoundedBox args={[0.95, HEAD_H + 0.03, 0.09]} radius={0.04} position={[0, HEAD_Y, -0.075]} material={gold} castShadow />
-      <RoundedBox args={[0.92, HEAD_H, 0.12]} radius={0.05} position={[0, HEAD_Y, -0.04]} material={shell} castShadow />
+      {/* Сервисный лючок на колонне: тонкий шов по контуру */}
+      <mesh position={[0, 0.3, 0.0712]}>
+        <ringGeometry args={[0.048, 0.051, 48]} />
+        <meshStandardMaterial color="#d6d6d6" roughness={0.6} />
+      </mesh>
+
+      {/* Голова: золотой задний корпус, тёмный шов, белая передняя панель с фаской */}
+      <mesh geometry={geo.headBack} material={gold} position={[0, HEAD_Y, -0.136]} castShadow />
+      <mesh geometry={geo.headSeam} material={seam} position={[0, HEAD_Y, -0.058]} />
+      <mesh geometry={geo.headFront} material={shell} position={[0, HEAD_Y, -0.034]} castShadow />
+      {/* Решётки динамиков на боковых гранях */}
+      {[1, -1].map((side) => (
+        <SpeakerGrille key={side} cols={3} rows={12} step={0.012} r={0.0035} position={[side * 0.4565, 2.3, -0.09]} rotation={[0, (side * Math.PI) / 2, 0]} />
+      ))}
+      {/* Фронтальная камера и датчик освещённости над экраном */}
+      <group position={[0, SCREEN_Y + SCREEN_H / 2 + 0.12, 0.0185]}>
+        <mesh material={bezel}>
+          <circleGeometry args={[0.014, 32]} />
+        </mesh>
+        <mesh position={[0, 0, 0.0004]}>
+          <circleGeometry args={[0.0065, 32]} />
+          <meshPhysicalMaterial color="#1b2340" metalness={0.6} roughness={0.05} clearcoat={1} />
+        </mesh>
+        <mesh position={[0.035, 0, 0]} material={bezel}>
+          <circleGeometry args={[0.004, 16]} />
+        </mesh>
+      </group>
+
       {/* Графитовая рамка экрана */}
-      <mesh geometry={bezelGeo} position={[0, SCREEN_Y, 0.0202]} material={bezel} />
+      <mesh geometry={geo.bezel} position={[0, SCREEN_Y, 0.0192]} material={bezel} />
       {/* Стекло экрана */}
-      <mesh position={[0, SCREEN_Y, 0.0205]} material={glass}>
+      <mesh position={[0, SCREEN_Y, 0.0198]} material={glass}>
         <planeGeometry args={[SCREEN_W + 0.04, SCREEN_H + 0.04]} />
       </mesh>
       {/* Свечение экрана на рамку */}
-      <mesh position={[0, SCREEN_Y, 0.0204]}>
+      <mesh position={[0, SCREEN_Y, 0.0196]}>
         <planeGeometry args={[SCREEN_W + 0.12, SCREEN_H + 0.12]} />
         <meshBasicMaterial ref={screenGlow} color="#f4ecd1" transparent opacity={0} toneMapped={false} />
       </mesh>
       {/* Золотая LED-рамка */}
       <LedFrame matRef={ledMat} />
-      {/* Полка модулей: белая с золотым кантом */}
-      <RoundedBox args={[0.84, 0.05, 0.3]} radius={0.02} position={[0, 1.08, 0.12]} material={shell} castShadow />
-      <mesh position={[0, 1.1, 0.2705]}>
-        <boxGeometry args={[0.8, 0.008, 0.002]} />
+
+      {/* «Подбородок» с модулями: принтер, сканер, терминал */}
+      <mesh geometry={geo.chin} material={shell} castShadow receiveShadow />
+      {/* Золотой кант по верхней кромке передней грани */}
+      <mesh position={[0, 0.982, 0.2985]}>
+        <boxGeometry args={[0.82, 0.004, 0.002]} />
         <primitive object={gold} attach="material" />
       </mesh>
-      {/* Слот принтера чеков */}
-      <mesh position={[0, 1.068, 0.271]}>
-        <boxGeometry args={[0.2, 0.01, 0.004]} />
-        <meshStandardMaterial color="#000" />
+      {/* Щель принтера с краешком бумаги */}
+      <mesh position={[0, PAPER_Y, 0.2985]}>
+        <boxGeometry args={[0.2, 0.009, 0.002]} />
+        <primitive object={rubber} attach="material" />
       </mesh>
-      <mesh ref={paper} position={[0, 1.064, 0.276]} rotation={[0.12, 0, 0]} visible={false}>
+      <mesh position={[0, PAPER_Y - 0.002, 0.2995]}>
+        <planeGeometry args={[0.16, 0.003]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.9} />
+      </mesh>
+      <mesh ref={paper} position={[0, PAPER_Y, PAPER_Z + 0.006]} rotation={[0.12, 0, 0]} visible={false}>
         <planeGeometry args={[0.16, PAPER_LEN]} />
         <meshStandardMaterial color="#ffffff" roughness={0.9} side={THREE.DoubleSide} />
       </mesh>
+      {/* Иконка чека на верхней грани над принтером */}
+      <mesh position={[0, chinTop(0.24) + SKIN, 0.24]} rotation={[-Math.PI / 2 + TILT, 0, 0]}>
+        <planeGeometry args={[0.034, 0.034]} />
+        <meshBasicMaterial map={icons.receipt} transparent toneMapped={false} />
+      </mesh>
 
-      {/* QR-сканер */}
-      <group position={[-0.24, 1.108, 0.15]}>
-        <RoundedBox args={[0.18, 0.02, 0.16]} radius={0.008} material={cocoa} />
-        <mesh position={[0, 0.011, 0]} rotation={[-Math.PI / 2, 0, 0]} material={glass}>
-          <planeGeometry args={[0.14, 0.12]} />
+      {/* QR-сканер: утопленное окно в верхней грани */}
+      <group position={SCANNER} rotation={[TILT, 0, 0]}>
+        <mesh geometry={geo.scannerWin} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0006, 0]}>
+          <meshStandardMaterial color="#2a2a2a" roughness={0.45} />
         </mesh>
-        <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.12, 0.006]} />
+        <mesh geometry={geo.scannerGlass} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0012, 0]} material={glass} />
+        <mesh position={[0, 0.0016, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.11, 0.004]} />
           <meshBasicMaterial ref={laserMat} color="#ff2a3a" transparent opacity={0} toneMapped={false} />
         </mesh>
         <mesh ref={laserBeam} position={[0, 0.06, 0]} visible={false}>
-          <boxGeometry args={[0.12, 0.12, 0.002]} />
+          <boxGeometry args={[0.11, 0.12, 0.002]} />
           <meshBasicMaterial color="#ff2a3a" transparent opacity={0.12} toneMapped={false} depthWrite={false} />
+        </mesh>
+        {/* иконка QR перед окном */}
+        <mesh position={[0, 0.0012, 0.078]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.03, 0.03]} />
+          <meshBasicMaterial map={icons.qr} transparent toneMapped={false} />
         </mesh>
       </group>
 
-      {/* NFC-терминал */}
-      <group position={[0.24, 1.13, 0.16]} rotation={[-0.35, 0, 0]}>
-        <RoundedBox args={[0.17, 0.05, 0.2]} radius={0.015} material={cocoa} castShadow />
-        <mesh position={[0, 0.026, -0.02]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.13, 0.1]} />
-          <meshStandardMaterial ref={nfcMat} color="#141414" emissive="#dcc38b" emissiveIntensity={0} toneMapped={false} />
+      {/* Платёжный терминал на кронштейне */}
+      {/* кронштейн терминала */}
+      <mesh position={[TERMINAL.x, chinTop(0.19) + SKIN + 0.01, 0.19]} rotation={[TILT, 0, 0]} material={cocoa}>
+        <cylinderGeometry args={[0.022, 0.034, 0.03, 32]} />
+      </mesh>
+      <group position={TERMINAL} rotation={[TERMINAL_TILT, 0, 0]}>
+        <RoundedBox args={[0.17, 0.034, 0.23]} radius={0.014} smoothness={5} material={cocoa} castShadow />
+        {/* экран терминала со знаком бесконтактной оплаты — светится в такт оплате */}
+        <mesh geometry={geo.terminalScreen} position={[0, 0.0175, -0.05]} rotation={[-Math.PI / 2, 0, 0]}>
+          <meshStandardMaterial ref={nfcMat} color="#0c0c0c" emissive="#dcc38b" emissiveMap={icons.nfcSign} emissiveIntensity={0} roughness={0.15} toneMapped={false} />
         </mesh>
+        {/* клавиатура 3×4 */}
+        {Array.from({ length: 12 }, (_, i) => (
+          <mesh key={i} position={[-0.034 + (i % 3) * 0.034, 0.0175, 0.025 + Math.floor(i / 3) * 0.018]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.026, 0.012]} />
+            <meshStandardMaterial color={i === 9 ? "#a8323e" : i === 11 ? "#4f9d69" : "#3a3a3a"} roughness={0.55} />
+          </mesh>
+        ))}
+        {/* индикаторы чтения карты */}
         {[0, 1, 2, 3].map((i) => (
-          <mesh key={i} position={[-0.03 + i * 0.02, 0.027, 0.065]} rotation={[-Math.PI / 2, 0, 0]}>
-            <circleGeometry args={[0.005, 16]} />
+          <mesh key={i} position={[-0.03 + i * 0.02, 0.0177, -0.1]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.0045, 16]} />
             <meshBasicMaterial ref={(m) => void (nfcLeds.current[i] = m!)} color="#7cff9a" transparent opacity={0} toneMapped={false} />
           </mesh>
         ))}
@@ -251,6 +532,11 @@ export function KioskModel() {
           <planeGeometry args={[0.066, 0.14]} />
           <meshBasicMaterial color="#ffffff" toneMapped={false} />
         </mesh>
+        {/* QR из приложения Safia на экране телефона */}
+        <mesh position={[0, -0.0047, 0.01]} rotation={[Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.052, 0.052]} />
+          <meshBasicMaterial map={icons.qrcode} toneMapped={false} />
+        </mesh>
       </group>
 
       {/* Экран: настоящий интерфейс кассы (Digital Twin) проецируется DOM-слоем */}
@@ -266,7 +552,7 @@ function BoundsProjector() {
   const v = useMemo(() => new THREE.Vector3(), []);
   const corners = useMemo(() => {
     const out: [number, number, number][] = [];
-    for (const x of [-0.48, 0.48]) for (const y of [0, HEAD_Y + HEAD_H / 2]) for (const z of [-0.12, 0.3]) out.push([x, y, z]);
+    for (const x of [-0.48, 0.48]) for (const y of [0, HEAD_Y + HEAD_H / 2]) for (const z of [-0.16, 0.3]) out.push([x, y, z]);
     return out;
   }, []);
   useFrame(({ camera, size }) => {
