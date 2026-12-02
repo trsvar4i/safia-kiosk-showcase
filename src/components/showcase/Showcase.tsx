@@ -147,7 +147,7 @@ export function Showcase() {
               />
             ))}
           </div>
-          <div className={`absolute inset-0 transition-all duration-700 ${mode === "fullscreen" ? "scale-95 opacity-0 blur-md" : ""}`}>
+          <div className={`absolute inset-0 transition-opacity duration-300 ${mode === "fullscreen" ? "opacity-0" : ""}`}>
             <KioskStage />
             {mode === "3d" && <ScreenSurface />}
           </div>
@@ -159,7 +159,7 @@ export function Showcase() {
 
       {/* Полноэкранный режим: тот же стейт, без потери корзины и шага */}
       {mode === "fullscreen" && (
-        <div className="anim-fade-up fixed inset-0 z-50 bg-[radial-gradient(ellipse_at_50%_20%,rgba(255,255,255,0.94),rgba(243,234,215,0.97))] backdrop-blur-xl">
+        <div className="anim-fade-up fixed inset-0 z-50 bg-[radial-gradient(ellipse_at_50%_20%,#ffffff,#f3ead7)]" style={{ animationDuration: "220ms" }}>
           <div className="h-full w-full px-4 pb-24 pt-4">
             <FitBox w={KIOSK_W} h={KIOSK_H} pad={1}>
               <div className="overflow-hidden rounded-[28px] shadow-[0_40px_120px_-30px_rgba(132,96,75,0.55),0_0_0_10px_#ffffff,0_0_0_12px_rgba(220,195,139,0.7)]">

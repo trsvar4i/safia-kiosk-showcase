@@ -87,8 +87,11 @@ function Lights() {
 }
 
 export function KioskStage() {
+  // В полноэкранном режиме сцена скрыта — не тратим GPU, чтобы касса откликалась мгновенно
+  const hidden = useSceneStore((s) => s.mode === "fullscreen");
   return (
     <Canvas
+      frameloop={hidden ? "never" : "always"}
       shadows
       dpr={[1, typeof window !== "undefined" && window.innerWidth < 768 ? 1.5 : 1.75]}
       camera={{ fov: 32, position: [2.4, 2.3, 5.4], near: 0.05, far: 50 }}
