@@ -33,37 +33,41 @@ function useCanUse3D() {
 
 function Hud() {
   const lang = useKioskStore((s) => s.lang);
-  const { mode, setMode, soundOn, toggleSound, demoRunning, screenLive, pastStage } = useSceneStore();
+  const { mode, setMode, demoRunning, screenLive, pastStage } = useSceneStore();
   const visible = mode === "fullscreen" || (screenLive && !pastStage);
+  const glass =
+    "rounded-full border border-line bg-white/80 shadow-[0_24px_60px_-24px_rgba(132,96,75,0.45)] backdrop-blur-xl";
   return (
+    // Переключатель режимов стоит ровно по центру экрана, кнопка сценария — справа от него
     <div
-      className={`fixed bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 z-[100] flex max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-white/80 p-1 text-[13px] text-cocoa sm:bottom-6 sm:gap-2 sm:p-1.5 sm:text-[14px] shadow-[0_24px_60px_-24px_rgba(132,96,75,0.45)] backdrop-blur-xl transition-all duration-500 ${
+      className={`fixed bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 z-[100] -translate-x-1/2 text-[13px] text-cocoa transition-all duration-500 sm:bottom-6 sm:text-[14px] ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"
       }`}
     >
-      <div className="flex rounded-full bg-cream-2 p-1">
-        {(["3d", "fullscreen"] as const).map((m) => (
+      <div className={`relative flex p-1 sm:p-1.5 ${glass}`}>
+        <div className="flex rounded-full bg-cream-2 p-1">
+          {(["3d", "fullscreen"] as const).map((m) => (
+            <button
+              key={m}
+              onClick={() => setMode(m)}
+              className={`whitespace-nowrap rounded-full px-3 py-2 font-semibold transition-colors sm:px-5 sm:py-2.5 ${mode === m ? "bg-cocoa text-white" : "text-cocoa-3 hover:text-cocoa"}`}
+            >
+              {m === "3d" ? t(lang, "mode3d") : t(lang, "modeFull")}
+            </button>
+          ))}
+        </div>
+        <div className={`absolute left-full top-1/2 ml-2 -translate-y-1/2 p-1 sm:p-1.5 ${glass}`}>
           <button
-            key={m}
-            onClick={() => setMode(m)}
-            className={`whitespace-nowrap rounded-full px-3 py-2 font-semibold transition-colors sm:px-5 sm:py-2.5 ${mode === m ? "bg-cocoa text-white" : "text-cocoa-3 hover:text-cocoa"}`}
+            onClick={() => (demoRunning ? stopDemo() : runDemo())}
+            className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-2 font-semibold transition-colors sm:px-5 sm:py-2.5 ${
+              demoRunning ? "bg-berry text-white" : "bg-gold text-cocoa hover:bg-gold-2"
+            }`}
           >
-            {m === "3d" ? t(lang, "mode3d") : t(lang, "modeFull")}
+            <span>{demoRunning ? "■" : "▶"}</span>
+            <span className="hidden sm:inline">{demoRunning ? t(lang, "demoStop") : t(lang, "demo")}</span>
           </button>
-        ))}
+        </div>
       </div>
-      <button
-        onClick={() => (demoRunning ? stopDemo() : runDemo())}
-        className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-2 font-semibold transition-colors sm:px-5 sm:py-2.5 ${
-          demoRunning ? "bg-berry text-white" : "bg-gold text-cocoa hover:bg-gold-2"
-        }`}
-      >
-        <span>{demoRunning ? "■" : "▶"}</span>
-        <span className="hidden sm:inline">{demoRunning ? t(lang, "demoStop") : t(lang, "demo")}</span>
-      </button>
-      <button onClick={toggleSound} className="rounded-full px-2.5 py-2 text-cocoa-3 hover:bg-cocoa/5 sm:px-4 sm:py-2.5" title={t(lang, "sound")}>
-        {soundOn ? "🔊" : "🔈"}
-      </button>
     </div>
   );
 }
