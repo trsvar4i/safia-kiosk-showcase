@@ -150,8 +150,16 @@ export function Showcase() {
             ].map(([x, y, s, c], i) => (
               <span
                 key={i}
-                className="absolute rounded-full blur-[90px]"
-                style={{ left: `${x}%`, top: `${y}%`, width: s as number, height: s as number, background: c as string, opacity: 0.45 }}
+                // мягкое пятно радиальным градиентом, а не filter: blur — тот же вид без нагрузки на видеокарту
+                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
+                style={{
+                  left: `${x}%`,
+                  top: `${y}%`,
+                  width: (s as number) * 2,
+                  height: (s as number) * 2,
+                  background: `radial-gradient(closest-side, ${c}, transparent)`,
+                  opacity: 0.45,
+                }}
               />
             ))}
           </div>

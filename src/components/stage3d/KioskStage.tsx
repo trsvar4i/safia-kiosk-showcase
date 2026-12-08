@@ -132,14 +132,28 @@ export function KioskStage() {
   // и когда страница прокручена к блоку для бизнеса — сцены не видно, кадры не рисуем
   const hidden = useSceneStore((s) => s.mode === "fullscreen" || s.pastStage);
   // Плотность пикселей: на телефонах 1, на ПК до 1.5; если FPS проседает — снижаем до 1
-  const small = typeof window !== "undefined" && window.innerWidth < 768;
-  const [dpr, setDpr] = useState(small ? 1 : 1.5);
+  // Бюджет пикселей вместо фиксированной плотности: на большом Retina-мониторе окно в 2–4 раза больше,
+  // и при той же плотности видеокарта рисует в 2–4 раза больше пикселей. Держим ~2 млн пикселей на кадр.
+  // Если FPS всё равно проседает, качество снижается ступенями (quality 1 → 0.5), а при запасе — возвращается.
+  const [quality, setQuality] = useState(1);
+  const [budgetDpr, setBudgetDpr] = useState(1);
+  useEffect(() => {
+    const calc = () => {
+      const px = window.innerWidth * window.innerHeight;
+      const cap = window.innerWidth < 768 ? 1 : 1.5;
+      setBudgetDpr(Math.max(0.6, Math.min(cap, window.devicePixelRatio, Math.sqrt(2_000_000 / px))));
+    };
+    calc();
+    window.addEventListener("resize", calc);
+    return () => window.removeEventListener("resize", calc);
+  }, []);
+  const dpr = Math.max(0.5, budgetDpr * quality);
   return (
     <Canvas
       frameloop="never"
       dpr={dpr}
       camera={{ fov: 32, position: [2.4, 2.3, 5.4], near: 0.05, far: 50 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping }}
+      gl={{ antialias: typeof window !== "undefined" && window.devicePixelRatio < 1.5, alpha: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping }}
       style={{ position: "absolute", inset: 0 }}
     >
       <Suspense fallback={null}>
@@ -147,7 +161,12 @@ export function KioskStage() {
         <CameraRig />
         <Lights />
         <KioskModel />
-        <PerformanceMonitor onDecline={() => setDpr(1)} />
+        <PerformanceMonitor
+          bounds={() => [45, 58]}
+          flipflops={4}
+          onDecline={() => setQuality((q) => Math.max(0.5, Math.round((q - 0.15) * 100) / 100))}
+          onIncline={() => setQuality((q) => Math.min(1, Math.round((q + 0.1) * 100) / 100))}
+        />
         <StepShadows />
       </Suspense>
     </Canvas>
