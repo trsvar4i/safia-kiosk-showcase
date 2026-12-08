@@ -1,9 +1,10 @@
 "use client";
-import { Suspense, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { useSceneStore } from "@/store/useSceneStore";
+import { useKioskStore } from "@/store/useKioskStore";
 import { KioskModel, SCREEN_H, SCREEN_W, SCREEN_Y } from "./KioskModel";
 
 const smooth = (a: number, b: number, v: number) => {
@@ -74,7 +75,7 @@ function Lights() {
   return (
     <>
       <ambientLight intensity={0.45} color="#fff6ea" />
-      <spotLight ref={key} position={[3, 5, 4]} angle={0.45} penumbra={0.9} intensity={18} color="#ffe3bd" castShadow shadow-mapSize={[1024, 1024]} />
+      <spotLight ref={key} position={[3, 5, 4]} angle={0.45} penumbra={0.9} intensity={18} color="#ffe3bd" />
       <pointLight position={[-3, 2.5, -2]} intensity={5} color="#eab3bd" />
       <Environment resolution={256} frames={1}>
         <Lightformer form="rect" intensity={2.5} color="#ffffff" position={[0, 4, 3]} scale={[6, 2, 1]} />
@@ -86,23 +87,68 @@ function Lights() {
   );
 }
 
+/**
+ * Свой ритм кадров: пока что-то меняется (прокрутка, демо, нажатия на кассе, мышь) — 60 к/с,
+ * в покое — 30 к/с: подсветка «дышит» так же плавно, а видеокарта и батарея отдыхают вдвое.
+ */
+function FrameDriver() {
+  const advance = useThree((s) => s.advance);
+  useEffect(() => {
+    let busyUntil = 0;
+    const bump = () => (busyUntil = performance.now() + 1200);
+    const unsubs = [useSceneStore.subscribe(bump), useKioskStore.subscribe(bump)];
+    window.addEventListener("pointermove", bump, { passive: true });
+    let raf = 0;
+    let last = 0;
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const busy = now < busyUntil || useSceneStore.getState().demoRunning;
+      if (!busy && now - last < 32) return;
+      last = now;
+      advance(now);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(raf);
+      unsubs.forEach((u) => u());
+      window.removeEventListener("pointermove", bump);
+    };
+  }, [advance]);
+  return null;
+}
+
+/**
+ * Мягкая тень под стойкой: рисуется не каждый кадр, а ~12 раз за весь облёт камеры.
+ * Смена шага перерисовывает только этот компонент — ContactShadows рисует тень заново один кадр.
+ * Шаг хранится здесь, а не в KioskStage, иначе перерисовывалась бы вся сцена с картой отражений.
+ */
+function StepShadows() {
+  const step = useSceneStore((s) => Math.round(Math.min(s.progress, 0.9) * 12));
+  return <ContactShadows userData={{ step }} frames={1} resolution={256} position={[0, 0, 0]} opacity={0.5} scale={5} blur={2.6} far={2.5} color="#5a4232" />;
+}
+
 export function KioskStage() {
   // В полноэкранном режиме сцена скрыта — не тратим GPU, чтобы касса откликалась мгновенно
-  const hidden = useSceneStore((s) => s.mode === "fullscreen");
+  // и когда страница прокручена к блоку для бизнеса — сцены не видно, кадры не рисуем
+  const hidden = useSceneStore((s) => s.mode === "fullscreen" || s.pastStage);
+  // Плотность пикселей: на телефонах 1, на ПК до 1.5; если FPS проседает — снижаем до 1
+  const small = typeof window !== "undefined" && window.innerWidth < 768;
+  const [dpr, setDpr] = useState(small ? 1 : 1.5);
   return (
     <Canvas
-      frameloop={hidden ? "never" : "always"}
-      shadows
-      dpr={[1, typeof window !== "undefined" && window.innerWidth < 768 ? 1.5 : 1.75]}
+      frameloop="never"
+      dpr={dpr}
       camera={{ fov: 32, position: [2.4, 2.3, 5.4], near: 0.05, far: 50 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping }}
       style={{ position: "absolute", inset: 0 }}
     >
       <Suspense fallback={null}>
+        {!hidden && <FrameDriver />}
         <CameraRig />
         <Lights />
         <KioskModel />
-        <ContactShadows position={[0, 0, 0]} opacity={0.5} scale={5} blur={2.6} far={2.5} color="#5a4232" />
+        <PerformanceMonitor onDecline={() => setDpr(1)} />
+        <StepShadows />
       </Suspense>
     </Canvas>
   );

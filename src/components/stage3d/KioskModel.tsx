@@ -323,24 +323,17 @@ export function KioskModel() {
   // Материалы: белый литой пластик с лаком, шампань-металл, чёрное стекло, графит модулей
   const shell = useMemo(
     () =>
-      new THREE.MeshPhysicalMaterial({
-        color: "#ffffff",
-        roughness: 0.24,
-        metalness: 0,
-        clearcoat: 1,
-        clearcoatRoughness: 0.08,
-        emissive: "#fffaf2",
-        emissiveIntensity: 0.08,
-      }),
+      // обычный материал вместо «лакового» Physical: почти тот же вид, шейдер в разы легче
+      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.18, metalness: 0, emissive: "#fffaf2", emissiveIntensity: 0.08 }),
     [],
   );
-  const gold = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#d9bf86", metalness: 1, roughness: 0.3, clearcoat: 0.3, clearcoatRoughness: 0.4 }), []);
+  const gold = useMemo(() => new THREE.MeshStandardMaterial({ color: "#d9bf86", metalness: 1, roughness: 0.3 }), []);
   const cocoa = useMemo(() => new THREE.MeshStandardMaterial({ color: "#2a2a2a", metalness: 0.25, roughness: 0.5 }), []);
   const rubber = useMemo(() => new THREE.MeshStandardMaterial({ color: "#151515", roughness: 0.85 }), []);
   const seam = useMemo(() => new THREE.MeshStandardMaterial({ color: "#0d0d0d", roughness: 0.7 }), []);
   const steel = useMemo(() => new THREE.MeshStandardMaterial({ color: "#c9c9c9", metalness: 1, roughness: 0.25 }), []);
-  const glass = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#050505", metalness: 0.1, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02 }), []);
-  const bezel = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#121212", metalness: 0.2, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03 }), []);
+  const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: "#050505", metalness: 0.2, roughness: 0.06 }), []);
+  const bezel = useMemo(() => new THREE.MeshStandardMaterial({ color: "#121212", metalness: 0.25, roughness: 0.1 }), []);
 
   // Геометрия корпуса — один раз
   const geo = useMemo(
@@ -573,6 +566,7 @@ function BoundsProjector() {
 /** Каждый кадр проецирует углы экрана в пиксели и выставляет matrix3d DOM-слою интерфейса. */
 function ScreenProjector() {
   const anchor = useRef<THREE.Group>(null);
+  const last = useRef("");
   const v = useMemo(() => new THREE.Vector3(), []);
   const corners = useMemo(
     () => [
@@ -593,8 +587,13 @@ function ScreenProjector() {
       v.set(x, y, 0).applyMatrix4(anchor.current.matrixWorld).project(camera);
       dst.push(((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height);
     }
-    el.style.transform = quadToMatrix3d(KIOSK_W, KIOSK_H, dst);
-    el.style.visibility = "visible";
+    const m = quadToMatrix3d(KIOSK_W, KIOSK_H, dst);
+    // камера стоит — не трогаем стиль, браузер не пересобирает слой экрана
+    if (m !== last.current) {
+      last.current = m;
+      el.style.transform = m;
+      el.style.visibility = "visible";
+    }
   });
   return <group ref={anchor} position={[0, SCREEN_Y, 0.022]} />;
 }

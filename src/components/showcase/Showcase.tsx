@@ -33,10 +33,14 @@ function useCanUse3D() {
 
 function Hud() {
   const lang = useKioskStore((s) => s.lang);
-  const { mode, setMode, demoRunning, screenLive, pastStage } = useSceneStore();
+  const mode = useSceneStore((s) => s.mode);
+  const setMode = useSceneStore((s) => s.setMode);
+  const demoRunning = useSceneStore((s) => s.demoRunning);
+  const screenLive = useSceneStore((s) => s.screenLive);
+  const pastStage = useSceneStore((s) => s.pastStage);
   const visible = mode === "fullscreen" || (screenLive && !pastStage);
   const glass =
-    "rounded-full border border-line bg-white/80 shadow-[0_24px_60px_-24px_rgba(132,96,75,0.45)] backdrop-blur-xl";
+    "rounded-full border border-line bg-white/90 shadow-[0_24px_60px_-24px_rgba(132,96,75,0.45)]";
   return (
     // Переключатель режимов стоит ровно по центру экрана, кнопка сценария — справа от него
     <div

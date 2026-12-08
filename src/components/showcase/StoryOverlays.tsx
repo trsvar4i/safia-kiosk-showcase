@@ -89,7 +89,7 @@ function Story({ zone, opacity, children }: { zone: Zone; opacity: number; child
   if (card) {
     return (
       <div className="absolute inset-x-3 flex justify-center" style={{ bottom: HUD, opacity }}>
-        <div className="@container w-full max-w-[560px] rounded-[24px] bg-white/85 p-5 text-center shadow-[0_20px_50px_-24px_rgba(132,96,75,0.5)] backdrop-blur-md">
+        <div className="@container w-full max-w-[560px] rounded-[24px] bg-white/92 p-5 text-center shadow-[0_20px_50px_-24px_rgba(132,96,75,0.5)]">
           {children}
         </div>
       </div>
@@ -119,7 +119,8 @@ function Story({ zone, opacity, children }: { zone: Zone; opacity: number; child
 
 export function StoryOverlays() {
   const lang = useKioskStore((s) => s.lang);
-  const p = useSceneStore((s) => s.progress);
+  // прогресс с шагом 0.4% — подписи плавно гаснут, но не перерисовываются на каждый пиксель прокрутки
+  const p = useSceneStore((s) => Math.round(s.progress * 250) / 250);
   const zone = useFreeZone();
   const synced = new Date(catalog.syncedAt).toLocaleDateString("ru-RU");
   if (!zone) return null;

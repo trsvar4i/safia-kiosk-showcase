@@ -1,4 +1,5 @@
 "use client";
+import { useMemo } from "react";
 import { useSceneStore } from "@/store/useSceneStore";
 import { KioskApp, KIOSK_H, KIOSK_W } from "@/components/kiosk-ui/KioskApp";
 import { screenSlot } from "./screenProjector";
@@ -9,20 +10,22 @@ import { smooth } from "./KioskModel";
  * Содержит эффект «загрузки» при включении питания.
  */
 export function ScreenSurface() {
-  const progress = useSceneStore((s) => s.progress);
+  // Яркость «включения» квантуется: слой перерисовывается ~30 раз за включение, а не на каждый кадр прокрутки
+  const power = useSceneStore((s) => Math.round(smooth(0.32, 0.5, s.progress) * 30) / 30);
   const live = useSceneStore((s) => s.screenLive);
-  const power = smooth(0.32, 0.5, progress);
+  const app = useMemo(() => <KioskApp interactive={live} />, [live]);
   return (
     <div
       ref={(el) => {
         screenSlot.el = el;
       }}
       className="absolute left-0 top-0 z-[5]"
-      style={{ width: KIOSK_W, height: KIOSK_H, transformOrigin: "0 0", visibility: "hidden", willChange: "transform" }}
+      // пока касса выключена, экран чёрный — слой с интерфейсом не показываем и браузер его не обрабатывает
+      style={{ width: KIOSK_W, height: KIOSK_H, transformOrigin: "0 0", visibility: "hidden", willChange: "transform", opacity: power > 0 ? 1 : 0, contentVisibility: power > 0 ? "visible" : "hidden" }}
     >
       <div className="relative h-full w-full overflow-hidden rounded-[6px]">
         <div style={{ filter: power < 1 ? `brightness(${0.15 + 0.85 * power}) saturate(${0.4 + 0.6 * power})` : undefined }}>
-          <KioskApp interactive={live} />
+          {app}
         </div>
         <div
           className="pointer-events-none absolute inset-0"

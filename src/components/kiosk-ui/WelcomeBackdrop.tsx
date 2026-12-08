@@ -87,7 +87,7 @@ function CoffeeSwirl({ paused }: { paused: boolean }) {
     let last = 0;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (pausedRef.current || document.hidden || now - last < 33) return; // ~30 fps
+      if (pausedRef.current || document.hidden || now - last < 66) return; // ~15 fps: завихрения медленные, глазу хватает
       last = now;
       gl.uniform1f(uTime, (now - t0) / 1000);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
